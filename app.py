@@ -490,6 +490,34 @@ def get_sample_pdfs():
 base_df, ref_pricing_df, q_adopt_df, hub_adopt_df = get_base_data()
 
 # ------------------------------------------------------------------------------
+# Power BI-Style Filter State & 1-Click Reset Callback
+# ------------------------------------------------------------------------------
+all_hubs = sorted(base_df["GQS_Hub"].unique().tolist())
+all_regions = sorted(base_df["Region"].unique().tolist())
+all_equip = sorted(base_df["Equipment_Line"].unique().tolist())
+all_q = sorted(base_df["Quarter"].unique().tolist())
+
+_FILTER_DEFAULTS = {
+    "flt_hubs": all_hubs,
+    "flt_regions": all_regions,
+    "flt_equip": all_equip,
+    "flt_quarters": all_q,
+    "flt_qtype": "All",
+    "sim_shock": 0,
+    "sim_ai_tat": 35,
+    "sim_margin": 29,
+}
+for _fk, _fv in _FILTER_DEFAULTS.items():
+    if _fk not in st.session_state:
+        st.session_state[_fk] = list(_fv) if isinstance(_fv, list) else _fv
+
+
+def _reset_all_filters():
+    for _fk, _fv in _FILTER_DEFAULTS.items():
+        st.session_state[_fk] = list(_fv) if isinstance(_fv, list) else _fv
+
+
+# ------------------------------------------------------------------------------
 # Sidebar: Profile + Multi-Hub Filters + Live Commercial What-If Simulator
 # ------------------------------------------------------------------------------
 with st.sidebar:
@@ -502,25 +530,17 @@ with st.sidebar:
     st.markdown("---")
 
     st.markdown("#### 🌍 Global GQS Scope Filters")
-    all_hubs = sorted(base_df["GQS_Hub"].unique().tolist())
-    sel_hubs = st.multiselect("Global GQS Hubs", all_hubs, default=all_hubs)
-
-    all_regions = sorted(base_df["Region"].unique().tolist())
-    sel_regions = st.multiselect("Commercial Regions", all_regions, default=all_regions)
-
-    all_equip = sorted(base_df["Equipment_Line"].unique().tolist())
-    sel_equip = st.multiselect("Grinding Equipment Lines", all_equip, default=all_equip)
-
-    all_q = sorted(base_df["Quarter"].unique().tolist())
-    sel_quarters = st.multiselect("Quarters", all_q, default=all_q)
-
-    quote_type_opt = st.radio("Quote Type", ["All", "Repeat Equipment", "ETO Custom"], horizontal=True)
+    sel_hubs = st.multiselect("Global GQS Hubs", all_hubs, key="flt_hubs")
+    sel_regions = st.multiselect("Commercial Regions", all_regions, key="flt_regions")
+    sel_equip = st.multiselect("Grinding Equipment Lines", all_equip, key="flt_equip")
+    sel_quarters = st.multiselect("Quarters", all_q, key="flt_quarters")
+    quote_type_opt = st.radio("Quote Type", ["All", "Repeat Equipment", "ETO Custom"], horizontal=True, key="flt_qtype")
 
     st.markdown("---")
     st.markdown("#### 🎛️ Live What-If Stress Simulator")
-    cost_shock_pct = st.slider("Supplier Alloy / Steel Cost Shock (%)", -10, 20, 0, 1)
-    ai_tat_reduction = st.slider("AI Quote-Triage Turnaround Cut (%)", 0, 50, 35, 5)
-    target_margin_floor = st.slider("Target Gross Margin Benchmark (%)", 22, 35, 29, 1)
+    cost_shock_pct = st.slider("Supplier Alloy / Steel Cost Shock (%)", -10, 20, step=1, key="sim_shock")
+    ai_tat_reduction = st.slider("AI Quote-Triage Turnaround Cut (%)", 0, 50, step=5, key="sim_ai_tat")
+    target_margin_floor = st.slider("Target Gross Margin Benchmark (%)", 22, 35, step=1, key="sim_margin")
 
     st.markdown("---")
     st.caption(
@@ -530,6 +550,17 @@ with st.sidebar:
         "• EITCA AI · Python · SQL · SAP · Power BI\n"
         "• Based in Finland · Hybrid Ready (Espoo)"
     )
+
+active_filter_cnt = sum([
+    set(sel_hubs) != set(all_hubs),
+    set(sel_regions) != set(all_regions),
+    set(sel_equip) != set(all_equip),
+    set(sel_quarters) != set(all_q),
+    quote_type_opt != "All",
+    cost_shock_pct != 0,
+    ai_tat_reduction != 35,
+    target_margin_floor != 29,
+])
 
 # Apply Filters & Live What-If Recalculation (including Cost_Exception!)
 fdf = base_df.copy()
@@ -575,13 +606,24 @@ components.html(
     scrolling=False,
 )
 
-with st.expander("🧭 90-Second Reviewer Guide — How Each Tab Maps to the Data & AI Enablement Specialist Role", expanded=False):
-    g_c1, g_c2, g_c3, g_c4, g_c5 = st.columns(5, gap="small")
-    g_c1.markdown("**1. Architecture**\nHover the live SVG data flow from SAP/CRM/PDFs into ETO SharePoint & BI.")
-    g_c2.markdown("**2. Control Tower**\nTest the sidebar **Cost Shock** slider, inspect Win/Loss trends & export a live **4-slide PPTX**.")
-    g_c3.markdown("**3. PDF Parser Gate**\nParse 4 real multi-hub PDFs via `pdfplumber`, approve exceptions & export **Audit Excel**.")
-    g_c4.markdown("**4. AI Triage Agent**\nRun the zero-API-key **AI Copilot** to watch tool traces, EV pricing scenarios & guardrails.")
-    g_c5.markdown("**5. Governance & Adoption**\nTest the **ETO SharePoint** regex validator & inspect 4-Hub adoption & 90-day rollout.")
+guide_col, reset_col = st.columns([5.6, 1.4], gap="small")
+with guide_col:
+    with st.expander("🧭 90-Second Reviewer Guide — How Each Tab Maps to the Data & AI Enablement Specialist Role", expanded=False):
+        g_c1, g_c2, g_c3, g_c4, g_c5 = st.columns(5, gap="small")
+        g_c1.markdown("**1. Architecture**\nHover the live SVG data flow from SAP/CRM/PDFs into ETO SharePoint & BI.")
+        g_c2.markdown("**2. Control Tower**\nTest the sidebar **Cost Shock** slider, inspect Win/Loss trends & export a live **4-slide PPTX**.")
+        g_c3.markdown("**3. PDF Parser Gate**\nParse 4 real multi-hub PDFs via `pdfplumber`, approve exceptions & export **Audit Excel**.")
+        g_c4.markdown("**4. AI Triage Agent**\nRun the zero-API-key **AI Copilot** to watch tool traces, EV pricing scenarios & guardrails.")
+        g_c5.markdown("**5. Governance & Adoption**\nTest the **ETO SharePoint** regex validator & inspect 4-Hub adoption & 90-day rollout.")
+with reset_col:
+    clear_lbl = f"↺ Clear Filters ({active_filter_cnt})" if active_filter_cnt > 0 else "↺ Clear All Filters"
+    st.button(
+        clear_lbl,
+        on_click=_reset_all_filters,
+        type="primary" if active_filter_cnt > 0 else "secondary",
+        use_container_width=True,
+        help="Reset all Global Hubs, Regions, Equipment Lines, Quarters & What-If sliders to default.",
+    )
 
 tab_overview, tab_tower, tab_rfq, tab_agent, tab_gov = st.tabs([
     "🏠 Overview & Architecture",
