@@ -512,9 +512,33 @@ for _fk, _fv in _FILTER_DEFAULTS.items():
         st.session_state[_fk] = list(_fv) if isinstance(_fv, list) else _fv
 
 
+if "xflt_bucket" not in st.session_state:
+    st.session_state["xflt_bucket"] = "All"
+if "chart_reset_v" not in st.session_state:
+    st.session_state["chart_reset_v"] = 0
+
+
 def _reset_all_filters():
     for _fk, _fv in _FILTER_DEFAULTS.items():
         st.session_state[_fk] = list(_fv) if isinstance(_fv, list) else _fv
+    st.session_state["xflt_bucket"] = "All"
+    st.session_state["chart_reset_v"] += 1
+
+
+def _toggle_bucket(bucket_name: str):
+    st.session_state["xflt_bucket"] = (
+        "All" if st.session_state.get("xflt_bucket") == bucket_name else bucket_name
+    )
+
+
+def _apply_bucket_filter(df_in: pd.DataFrame, bucket: str) -> pd.DataFrame:
+    if df_in.empty or bucket == "All":
+        return df_in
+    if bucket == "Won (Repeat)":
+        return df_in[(df_in["Status"] == "Won") & (df_in["Quote_Type"] == "Repeat Equipment")]
+    if bucket == "Won (ETO)":
+        return df_in[(df_in["Status"] == "Won") & (df_in["Quote_Type"] == "ETO Custom")]
+    return df_in[df_in["Status"] == bucket]
 
 
 # ------------------------------------------------------------------------------
@@ -551,6 +575,26 @@ with st.sidebar:
         "• Based in Finland · Hybrid Ready (Espoo)"
     )
 
+# Read Live Power BI Visual Cross-Filter Selections
+_cv = st.session_state["chart_reset_v"]
+xflt_bucket = st.session_state.get("xflt_bucket", "All")
+
+xflt_equip = None
+_ck_state = st.session_state.get(f"cockpit_chart_{_cv}")
+if isinstance(_ck_state, dict):
+    _pts = _ck_state.get("selection", {}).get("points", [])
+    if _pts:
+        _cd = _pts[0].get("customdata")
+        if isinstance(_cd, list) and _cd:
+            xflt_equip = str(_cd[0])
+
+xflt_supplier = None
+_pr_state = st.session_state.get(f"pareto_chart_{_cv}")
+if isinstance(_pr_state, dict):
+    _ppts = _pr_state.get("selection", {}).get("points", [])
+    if _ppts and _ppts[0].get("x"):
+        xflt_supplier = str(_ppts[0]["x"])
+
 active_filter_cnt = sum([
     set(sel_hubs) != set(all_hubs),
     set(sel_regions) != set(all_regions),
@@ -560,36 +604,66 @@ active_filter_cnt = sum([
     cost_shock_pct != 0,
     ai_tat_reduction != 35,
     target_margin_floor != 29,
+    xflt_bucket != "All",
+    xflt_equip is not None,
+    xflt_supplier is not None,
 ])
 
-# Apply Filters & Live What-If Recalculation (including Cost_Exception!)
-fdf = base_df.copy()
+# Apply Sidebar Filters & Live What-If Recalculation
+scope_df = base_df.copy()
 if sel_hubs:
-    fdf = fdf[fdf["GQS_Hub"].isin(sel_hubs)]
+    scope_df = scope_df[scope_df["GQS_Hub"].isin(sel_hubs)]
 if sel_regions:
-    fdf = fdf[fdf["Region"].isin(sel_regions)]
+    scope_df = scope_df[scope_df["Region"].isin(sel_regions)]
 if sel_equip:
-    fdf = fdf[fdf["Equipment_Line"].isin(sel_equip)]
+    scope_df = scope_df[scope_df["Equipment_Line"].isin(sel_equip)]
 if sel_quarters:
-    fdf = fdf[fdf["Quarter"].isin(sel_quarters)]
+    scope_df = scope_df[scope_df["Quarter"].isin(sel_quarters)]
 if quote_type_opt != "All":
-    fdf = fdf[fdf["Quote_Type"] == quote_type_opt]
+    scope_df = scope_df[scope_df["Quote_Type"] == quote_type_opt]
 
-if cost_shock_pct != 0 and not fdf.empty:
-    fdf = fdf.copy()
-    fdf["Supplier_Unit_Cost_EUR"] = (fdf["Supplier_Unit_Cost_EUR"] * (1.0 + cost_shock_pct / 100.0)).round(2)
-    fdf["Total_Cost_EUR"] = (fdf["Supplier_Unit_Cost_EUR"] * fdf["Qty"]).round(2)
-    fdf["Gross_Profit_EUR"] = (fdf["Total_Quote_EUR"] - fdf["Total_Cost_EUR"]).round(2)
-    fdf["Gross_Margin_Pct"] = ((fdf["Gross_Profit_EUR"] / fdf["Total_Quote_EUR"]) * 100.0).clip(lower=1.0).round(1)
-    fdf["Margin_Gap_Pct"] = (fdf["Gross_Margin_Pct"] - float(target_margin_floor)).round(1)
-    fdf["Cost_Variance_Pct"] = (
-        (fdf["Supplier_Unit_Cost_EUR"] - fdf["SAP_Ref_Unit_Cost_EUR"]) / fdf["SAP_Ref_Unit_Cost_EUR"] * 100.0
+if cost_shock_pct != 0 and not scope_df.empty:
+    scope_df = scope_df.copy()
+    scope_df["Supplier_Unit_Cost_EUR"] = (scope_df["Supplier_Unit_Cost_EUR"] * (1.0 + cost_shock_pct / 100.0)).round(2)
+    scope_df["Total_Cost_EUR"] = (scope_df["Supplier_Unit_Cost_EUR"] * scope_df["Qty"]).round(2)
+    scope_df["Gross_Profit_EUR"] = (scope_df["Total_Quote_EUR"] - scope_df["Total_Cost_EUR"]).round(2)
+    scope_df["Gross_Margin_Pct"] = ((scope_df["Gross_Profit_EUR"] / scope_df["Total_Quote_EUR"]) * 100.0).clip(lower=1.0).round(1)
+    scope_df["Margin_Gap_Pct"] = (scope_df["Gross_Margin_Pct"] - float(target_margin_floor)).round(1)
+    scope_df["Cost_Variance_Pct"] = (
+        (scope_df["Supplier_Unit_Cost_EUR"] - scope_df["SAP_Ref_Unit_Cost_EUR"]) / scope_df["SAP_Ref_Unit_Cost_EUR"] * 100.0
     ).round(1)
-    fdf["Cost_Exception"] = fdf["Cost_Variance_Pct"].abs() >= 8.0
+    scope_df["Cost_Exception"] = scope_df["Cost_Variance_Pct"].abs() >= 8.0
+
+# Build Power BI-Style Cross-Filtered Views (source visual keeps all items clickable while cross-filtering others!)
+badge_df = scope_df.copy()
+if xflt_equip:
+    badge_df = badge_df[badge_df["Equipment_Line"] == xflt_equip]
+if xflt_supplier:
+    badge_df = badge_df[badge_df["Supplier"] == xflt_supplier]
+
+cockpit_df = _apply_bucket_filter(scope_df, xflt_bucket)
+if xflt_supplier:
+    cockpit_df = cockpit_df[cockpit_df["Supplier"] == xflt_supplier]
+
+pareto_df = _apply_bucket_filter(scope_df, xflt_bucket)
+if xflt_equip:
+    pareto_df = pareto_df[pareto_df["Equipment_Line"] == xflt_equip]
+
+# Primary Cross-Filtered Dataset (Header, KPIs, Heatmap Tables, Win/Loss, Turnaround, PPTX)
+fdf = _apply_bucket_filter(badge_df, xflt_bucket)
+
+x_tags = []
+if xflt_bucket != "All":
+    x_tags.append(f"Status: {xflt_bucket}")
+if xflt_equip:
+    x_tags.append(f"Equipment: {xflt_equip}")
+if xflt_supplier:
+    x_tags.append(f"Supplier: {xflt_supplier}")
+x_suffix = (" · 🎯 " + " | ".join(x_tags)) if x_tags else ""
 
 filter_label = (
     f"{len(sel_hubs)} Hub(s) · {len(sel_equip)} Equipment Line(s) · "
-    f"Shock {cost_shock_pct:+d}% · Target {target_margin_floor}%"
+    f"Shock {cost_shock_pct:+d}% · Target {target_margin_floor}%{x_suffix}"
 )
 
 # ------------------------------------------------------------------------------
@@ -886,9 +960,13 @@ with tab_tower:
                 "🎯 Excellence Radar",
             ])
             with v_t1:
+                st.caption("💡 **Power BI Cross-Filter:** Click any Equipment bar or lollipop dot to filter the Header, KPIs, Radial Badge & Heatmaps.")
                 st.plotly_chart(
-                    build_margin_sla_cockpit(fdf, target_margin=float(target_margin_floor), height=485),
+                    build_margin_sla_cockpit(cockpit_df, target_margin=float(target_margin_floor), height=465),
                     use_container_width=True,
+                    on_select="rerun",
+                    selection_mode="points",
+                    key=f"cockpit_chart_{_cv}",
                 )
             with v_t2:
                 st.plotly_chart(build_win_loss_trend(fdf, height=430), use_container_width=True)
@@ -898,7 +976,14 @@ with tab_tower:
                     use_container_width=True,
                 )
             with v_t4:
-                st.plotly_chart(build_cost_variance_pareto(fdf, height=420), use_container_width=True)
+                st.caption("💡 **Power BI Cross-Filter:** Click any Supplier bar to filter the entire dashboard to that vendor.")
+                st.plotly_chart(
+                    build_cost_variance_pareto(pareto_df, height=410),
+                    use_container_width=True,
+                    on_select="rerun",
+                    selection_mode="points",
+                    key=f"pareto_chart_{_cv}",
+                )
             with v_t5:
                 win_index = round(min(100.0, (win_rate / 50.0) * 100.0), 1)
                 pillars = {
@@ -924,10 +1009,33 @@ with tab_tower:
                     use_container_width=True,
                 )
 
-        # 2. Full-Width Radial Pipeline Status Badge (Directly Below Cockpit)
+        # 2. Full-Width Interactive Radial Pipeline Status Badge + 6 Clickable Cross-Filter Pills
         st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-        components.html(build_pipeline_status_badge_html(fdf), height=472, scrolling=False)
-
+        components.html(
+            build_pipeline_status_badge_html(badge_df, active_bucket=xflt_bucket, show_bottom_pills=False),
+            height=355,
+            scrolling=False,
+        )
+        _b_counts = [
+            ("Won (Repeat)", "💎 Won Repeat", int(((badge_df["Status"] == "Won") & (badge_df["Quote_Type"] == "Repeat Equipment")).sum())),
+            ("Won (ETO)", "🟢 Won ETO", int(((badge_df["Status"] == "Won") & (badge_df["Quote_Type"] == "ETO Custom")).sum())),
+            ("Quoted - Open", "🟠 Quoted Open", int((badge_df["Status"] == "Quoted - Open").sum())),
+            ("In Review", "🟡 In Review", int((badge_df["Status"] == "In Review").sum())),
+            ("Lost - Lead Time", "⏳ Lost Lead", int((badge_df["Status"] == "Lost - Lead Time").sum())),
+            ("Lost - Price", "🔴 Lost Price", int((badge_df["Status"] == "Lost - Price").sum())),
+        ]
+        bp_cols = st.columns(6, gap="small")
+        for bcol, (b_key, b_lbl, b_n) in zip(bp_cols, _b_counts):
+            is_act = (xflt_bucket == b_key)
+            bcol.button(
+                f"{'✓ ' if is_act else ''}{b_lbl} ({b_n})",
+                key=f"bpill_{b_key}",
+                on_click=_toggle_bucket,
+                args=(b_key,),
+                type="primary" if is_act else "secondary",
+                use_container_width=True,
+                help=f"Cross-filter entire dashboard to {b_key} (click again to clear)",
+            )
         # Clean Tabbed Executive Heatmap Tables (Zero Clutter!)
         st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
         with st.container(border=True):
@@ -942,6 +1050,10 @@ with tab_tower:
                     label_visibility="collapsed",
                 )
                 view_ref = ref_pricing_df.copy()
+                if xflt_equip:
+                    view_ref = view_ref[view_ref["Equipment_Line"] == xflt_equip]
+                if xflt_supplier:
+                    view_ref = view_ref[view_ref["Supplier"] == xflt_supplier]
                 if q_search.strip():
                     mask_s = (
                         view_ref["Equipment_Line"].str.contains(q_search, case=False, na=False)
