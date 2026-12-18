@@ -250,7 +250,195 @@ def build_command_header_html(
 # ------------------------------------------------------------------------------
 # 2. RADIAL PIPELINE STATUS BADGE (Layered Donut + Progress Bars + 2x3 Pills)
 # ------------------------------------------------------------------------------
-def build_pipeline_status_badge_html(df: pd.DataFrame) -> str:
+def build_pipeline_status_badge_html(
+    df: pd.DataFrame,
+    active_bucket: str = "All",
+    show_bottom_pills: bool = False,
+) -> str:
+    if df.empty:
+        return ""
+
+    tot = len(df)
+    won_rep = int(((df["Status"] == "Won") & (df["Quote_Type"] == "Repeat Equipment")).sum())
+    won_eto = int(((df["Status"] == "Won") & (df["Quote_Type"] == "ETO Custom")).sum())
+    in_rev = int((df["Status"] == "In Review").sum())
+    quoted = int((df["Status"] == "Quoted - Open").sum())
+    lost_lt = int((df["Status"] == "Lost - Lead Time").sum())
+    lost_pr = int((df["Status"] == "Lost - Price").sum())
+
+    won_tot = won_rep + won_eto
+    decided_tot = max(1, won_tot + lost_lt + lost_pr)
+    win_rate = round(won_tot / decided_tot * 100.0)
+    center_col = "#059669" if win_rate >= 45 else ("#0891B2" if win_rate >= 36 else "#E11D48")
+
+    # Map clicked pill bucket -> its parent donut group for Power BI cross-highlighting
+    bucket_to_group = {
+        "Won (Repeat)": "Won (Repeat + ETO)",
+        "Won (ETO)": "Won (Repeat + ETO)",
+        "Quoted - Open": "Open & In Review",
+        "In Review": "Open & In Review",
+        "Lost - Price": "Lost — Price",
+        "Lost - Lead Time": "Lost — Lead Time",
+    }
+    active_group = bucket_to_group.get(active_bucket, "")
+
+    rows_spec = [
+        ("Won (Repeat + ETO)", won_tot, "#10B981", "#10B981"),
+        ("Open & In Review", quoted + in_rev, "#06B6D4", "rgba(6, 182, 212, 0.62)"),
+        ("Lost — Price", lost_pr, "#F43F5E", "rgba(244, 63, 94, 0.60)"),
+        ("Lost — Lead Time", lost_lt, "#F59E0B", "rgba(245, 158, 11, 0.60)"),
+    ]
+    lead_row_name, lead_row_cnt, _, _ = max(rows_spec, key=lambda x: x[1])
+    lead_row_pct = round(lead_row_cnt / max(1, tot) * 100.0, 1)
+
+    rows_html = []
+    for name, cnt, dot_c, _ in rows_spec:
+        pct = round(cnt / max(1, tot) * 100.0, 1)
+        is_selected = (name == active_group) if active_group else (name == lead_row_name)
+        is_dimmed = bool(active_group) and (name != active_group)
+        row_cls = "bar-row bar-row-lead" if is_selected else ("bar-row bar-row-dim" if is_dimmed else "bar-row")
+        rows_html.append(
+            f'<div class="{row_cls}" style="--hl:{dot_c};">'
+            f'  <div class="bar-head">'
+            f'    <span class="bar-lbl"><span class="dot" style="background:{dot_c};"></span>{name}</span>'
+            f'    <span class="bar-cnt"><b>{cnt}</b> <span class="bar-pct">({pct:.1f}%)</span></span>'
+            f'  </div>'
+            f'  <div class="track"><div class="fill" style="width:{max(3.0, pct)}%;background:{dot_c};"></div></div>'
+            f'</div>'
+        )
+
+    # SVG segmented donut arcs (highlights active cross-filtered slice & dims non-selected slices!)
+    r_ring = 92
+    circ = 2 * math.pi * r_ring
+    offset_acc = 0.0
+    gap_px = 4.0
+    arcs_svg = []
+    for name, cnt, _, seg_col in rows_spec:
+        if cnt <= 0:
+            continue
+        seg_len = max(6.0, (cnt / max(1, tot)) * circ - gap_px)
+        is_hl = (name == active_group) if active_group else (name == lead_row_name)
+        is_dim = bool(active_group) and (name != active_group)
+        sw = 23 if is_hl else 16
+        op = 0.22 if is_dim else 1.0
+        arcs_svg.append(
+            f'<circle cx="115" cy="115" r="{r_ring}" fill="none" stroke="{seg_col}" opacity="{op}" '
+            f'stroke-width="{sw}" stroke-dasharray="{seg_len:.1f} {circ:.1f}" '
+            f'stroke-dashoffset="{-offset_acc:.1f}" transform="rotate(-90 115 115)" />'
+        )
+        offset_acc += (cnt / max(1, tot)) * circ
+
+    n_hubs = int(df["GQS_Hub"].nunique()) if "GQS_Hub" in df.columns else 4
+    pill_text = (
+        f"🎯 {active_bucket}" if active_bucket != "All" else f"★ {lead_row_name.split(' (')[0]} ({lead_row_pct}%)"
+    )
+    sub_hint = (
+        f"Cross-filtered by <b>{active_bucket}</b> — click any pill below to switch or reset."
+        if active_bucket != "All"
+        else f"Live outcome distribution across <b>{n_hubs} Global Hubs</b> · Click any status pill below to cross-filter the entire dashboard."
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{
+    background: transparent;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    overflow: hidden;
+    padding: 3px 2px 6px 2px;
+  }}
+  .badge-card {{
+    background: linear-gradient(180deg, #ECFDF7 0%, #F7FEFB 46%, #FFFFFF 100%);
+    border: 1.4px solid #A7F3D0;
+    border-top: 3.5px solid #10B981;
+    border-radius: 18px;
+    padding: 16px 20px 16px 20px;
+    box-shadow: 0 8px 24px -14px rgba(16, 185, 129, 0.25);
+  }}
+  .card-title {{ font-size: 16.5px; font-weight: 800; color: #0F172A; letter-spacing: -0.3px; }}
+  .card-sub {{ font-size: 11.5px; color: #64748B; margin-top: 3px; margin-bottom: 14px; }}
+  .stage {{
+    position: relative;
+    min-height: 248px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .bars-bg {{
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+    z-index: 1;
+  }}
+  .bar-row {{
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid #E2E8F0;
+    border-radius: 11px;
+    padding: 9px 14px;
+    transition: opacity 0.2s ease;
+  }}
+  .bar-row-lead {{
+    background: rgba(16, 185, 129, 0.08);
+    border: 1.6px solid var(--hl, #10B981);
+    box-shadow: 0 4px 12px -6px rgba(16, 185, 129, 0.32);
+  }}
+  .bar-row-dim {{ opacity: 0.38; }}
+  .bar-head {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11.8px; }}
+  .bar-lbl {{ font-weight: 700; color: #0F172A; display: inline-flex; align-items: center; gap: 7px; }}
+  .dot {{ width: 8.5px; height: 8.5px; border-radius: 50%; display: inline-block; }}
+  .bar-cnt {{ font-size: 11.8px; color: #0F172A; }}
+  .bar-pct {{ color: #64748B; font-weight: 500; }}
+  .track {{ width: 100%; height: 4.5px; border-radius: 999px; background: #E2E8F0; overflow: hidden; }}
+  .fill {{ height: 100%; border-radius: 999px; }}
+  .donut-fg {{
+    position: absolute; z-index: 2; width: 230px; height: 230px;
+    display: flex; align-items: center; justify-content: center; pointer-events: none;
+  }}
+  .center-disc {{
+    position: absolute; width: 152px; height: 152px; border-radius: 50%;
+    background: #FFFFFF; border: 1.5px solid #E2E8F0;
+    box-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.16);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 8px;
+  }}
+  .c-pct {{
+    font-family: 'JetBrains Mono', monospace; font-size: 34px; font-weight: 700;
+    color: {center_col}; line-height: 1.0; letter-spacing: -1.2px;
+  }}
+  .c-frac {{ font-size: 11px; font-weight: 800; color: #1E293B; margin-top: 4px; }}
+  .c-scope {{ font-size: 9.8px; color: #64748B; margin-top: 2px; }}
+  .c-lead-pill {{
+    margin-top: 6px; font-size: 9.2px; font-weight: 800; color: #047857;
+    background: #ECFDF5; border: 1px solid #6EE7B7; border-radius: 999px;
+    padding: 2.5px 9px; max-width: 138px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }}
+</style>
+</head>
+<body>
+<div class="badge-card">
+  <div class="card-title">💎 Pipeline Status ({tot:,} RFQs)</div>
+  <div class="card-sub">{sub_hint}</div>
+  <div class="stage">
+    <div class="bars-bg">{''.join(rows_html)}</div>
+    <div class="donut-fg">
+      <svg width="230" height="230" viewBox="0 0 230 230">{''.join(arcs_svg)}</svg>
+      <div class="center-disc">
+        <div class="c-pct">{win_rate}%</div>
+        <div class="c-frac">{won_tot} / {decided_tot} Won</div>
+        <div class="c-scope">Decided Win Rate</div>
+        <div class="c-lead-pill">{pill_text}</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>"""
     if df.empty:
         return ""
 
