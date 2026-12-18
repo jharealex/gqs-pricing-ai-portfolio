@@ -198,19 +198,23 @@ st.markdown(
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.12);
     }
 
-    /* Primary Action Buttons */
-    .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #0E7490 0%, #0891B2 100%) !important;
-        border: 1px solid #0E7490 !important;
+    /* Primary Action Buttons (Locked to Indigo-Cyan Header Gradient) */
+    .stButton > button[kind="primary"],
+    .stDownloadButton > button[kind="primary"],
+    button[data-testid="stBaseButton-primary"] {
+        background: linear-gradient(135deg, #314CA8 0%, #0891B2 100%) !important;
+        border: 1px solid #314CA8 !important;
         color: #FFFFFF !important;
         border-radius: 10px !important;
         font-weight: 700 !important;
-        box-shadow: 0 6px 14px -6px rgba(8, 145, 178, 0.45);
+        box-shadow: 0 6px 14px -6px rgba(49, 76, 168, 0.42);
         transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
+    .stButton > button[kind="primary"]:hover,
+    .stDownloadButton > button[kind="primary"]:hover,
+    button[data-testid="stBaseButton-primary"]:hover {
         transform: translateY(-1px);
-        box-shadow: 0 10px 20px -8px rgba(8, 145, 178, 0.55);
+        box-shadow: 0 10px 20px -8px rgba(8, 145, 178, 0.52);
     }
     .stButton > button, .stDownloadButton > button {
         border-radius: 10px !important;
@@ -800,7 +804,7 @@ with tab_overview:
     )
 
     st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
-    components.html(build_gqs_architecture_html(), height=465, scrolling=False)
+    components.html(build_gqs_architecture_html(), height=495, scrolling=False)
 
     st.markdown(
         """
