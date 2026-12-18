@@ -76,18 +76,52 @@ st.markdown(
                     #F8FAFC;
     }
     .block-container {
-        padding-top: 1.05rem !important;
+        padding-top: 2.5rem !important;
         padding-bottom: 2.6rem !important;
         max-width: 1460px;
     }
 
-    /* Sidebar Polish */
+    /* Cohesive Indigo-Cerulean Sidebar Polish */
     [data-testid="stSidebar"] {
-        background: #FFFFFF !important;
-        border-right: 1px solid #E2E8F0 !important;
+        background: linear-gradient(180deg, #F5F7FF 0%, #FFFFFF 34%, #F8FAFC 100%) !important;
+        border-right: 1px solid #DCE5F2 !important;
     }
     [data-testid="stSidebar"] .block-container {
-        padding-top: 1.2rem !important;
+        padding-top: 1.4rem !important;
+    }
+    [data-testid="stSidebar"] [data-baseweb="select"] > div {
+        background-color: #FFFFFF !important;
+        border: 1px solid #D5E0F0 !important;
+        border-radius: 10px !important;
+    }
+    [data-testid="stSidebar"] [data-baseweb="select"] > div:focus-within {
+        border-color: #3B82C4 !important;
+        box-shadow: 0 0 0 2px rgba(59, 130, 196, 0.16) !important;
+    }
+    /* Replace Default Red Multiselect Tags with Soft Indigo-Cerulean Pills */
+    [data-baseweb="tag"] {
+        background: #EEF2FF !important;
+        border: 1px solid #C7D2FE !important;
+        color: #1E3A8A !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+    }
+    [data-baseweb="tag"] span {
+        color: #1E3A8A !important;
+    }
+    [data-baseweb="tag"] svg {
+        fill: #314CA8 !important;
+        color: #314CA8 !important;
+    }
+    /* Match Slider Thumb & Radio Accent to Command Header */
+    [data-testid="stSlider"] [role="slider"] {
+        background-color: #314CA8 !important;
+        border: 2px solid #FFFFFF !important;
+        box-shadow: 0 2px 8px rgba(49, 76, 168, 0.35) !important;
+    }
+    [data-testid="stThumbValue"] {
+        color: #314CA8 !important;
+        font-weight: 700 !important;
     }
 
     /* Modern Segmented Pill Tabs */
@@ -529,7 +563,7 @@ components.html(
         ai_tat_reduction=float(ai_tat_reduction),
         cost_shock_pct=int(cost_shock_pct),
     ),
-    height=136,
+    height=148,
     scrolling=False,
 )
 
