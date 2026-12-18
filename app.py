@@ -19,6 +19,13 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from core.ai_agent import run_gqs_triage_agent
+from core.ui_components import (
+    build_command_header_html,
+    build_pipeline_status_badge_html,
+    style_adoption_heatmap,
+    style_exception_heatmap,
+    style_pricing_heatmap,
+)
 from core.governance_roadmap import build_gqs_architecture_html, validate_eto_filename
 from core.gqs_charts import (
     build_adoption_progress_chart,
@@ -513,27 +520,17 @@ filter_label = (
 )
 
 # ------------------------------------------------------------------------------
-# Executive Hero Header + Guided Reviewer Tour
+# Live Dynamic Command Header (Screenshot 4 Style) + Guided Reviewer Tour
 # ------------------------------------------------------------------------------
-st.markdown(
-    """
-    <div class="hero-card">
-        <div>
-            <div class="hero-eyebrow"><span class="hero-dot"></span>Data &amp; AI Enablement Portfolio · Alexander Cardenas</div>
-            <div class="hero-title">Global Quotation Support (GQS) · Commercial Intelligence &amp; Controlled AI Hub</div>
-            <div class="hero-sub">
-                Built for Grinding Services ETO &amp; Repeat Pricing operations across <b>Espoo, York PA, Sorocaba &amp; Vadodara</b>:
-                consolidating SAP, Salesforce &amp; Supplier PDFs into trusted analytics, governed AI agents, and measurable adoption.
-            </div>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <span class="hero-pill hero-pill-mint">✓ 100% Synthetic Commercial Data</span>
-            <span class="hero-pill hero-pill-amber">⚡ Live AI Copilot &amp; PDF Gate</span>
-            <span class="hero-pill">Python · SQL · SAP · Power BI · SharePoint</span>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
+components.html(
+    build_command_header_html(
+        fdf if not fdf.empty else base_df,
+        target_margin=float(target_margin_floor),
+        ai_tat_reduction=float(ai_tat_reduction),
+        cost_shock_pct=int(cost_shock_pct),
+    ),
+    height=136,
+    scrolling=False,
 )
 
 with st.expander("🧭 90-Second Reviewer Guide — How Each Tab Maps to the Data & AI Enablement Specialist Role", expanded=False):
@@ -710,76 +707,73 @@ with tab_tower:
 
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-        # Global Hub Command Scorecards (Espoo, York PA, Sorocaba, Vadodara)
-        hub_agg = (
-            fdf.groupby("GQS_Hub", as_index=False)
-            .agg(
-                Quotes=("RFQ_ID", "count"),
-                Pipe_M=("Total_Quote_EUR", lambda s: s.sum() / 1e6),
-                Margin=("Gross_Margin_Pct", "mean"),
-                TAT=("Turnaround_Days", "mean"),
-                SLA=("SLA_Met", lambda s: s.mean() * 100.0),
-            )
-            .sort_values("Pipe_M", ascending=False)
-        )
-        hc_cols = st.columns(len(hub_agg), gap="small")
-        for col, (_, hr) in zip(hc_cols, hub_agg.iterrows()):
-            hm_ok = hr["Margin"] >= target_margin_floor
-            t_col = "#0891B2" if hm_ok else "#E11D48"
-            action_note = (
-                "Margin healthy — deploy AI triage for ETO speed"
-                if hm_ok and hr["TAT"] > 5.0
-                else ("On target across margin & SLA" if hm_ok else "Review supplier cost overruns & reprice")
-            )
-            col.markdown(
-                f'<div class="hub-card" style="border-left-color:{t_col};">'
-                f'  <div style="display:flex;justify-content:space-between;align-items:center;">'
-                f'    <b style="font-size:12.5px;color:#0F172A;">📍 {hr["GQS_Hub"]}</b>'
-                f'    <span style="font-size:10px;font-weight:700;color:#475569;background:#F1F5F9;padding:2px 8px;border-radius:999px;">{int(hr["Quotes"])} RFQs</span>'
-                f'  </div>'
-                f'  <div class="hub-val" style="color:{t_col};margin:6px 0 3px 0;">{hr["Margin"]:.1f}% <span style="font-family:\'Plus Jakarta Sans\',sans-serif;font-size:11.5px;font-weight:600;color:#64748B;">Gross Margin</span></div>'
-                f'  <div style="font-size:11.3px;color:#334155;">Pipeline: <b>€{hr["Pipe_M"]:.1f}M</b> · TAT: <b>{hr["TAT"]:.1f}d</b> ({hr["SLA"]:.0f}% SLA)</div>'
-                f'  <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #E2E8F0;font-size:10.6px;color:#475569;">⚡ {action_note}</div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+        # Clean 2-Column Executive Centerpiece: Radial Pipeline Status Badge + Active Analytics Cockpit
+        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+        col_badge, col_main = st.columns([4.4, 7.6], gap="medium")
 
-        st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+        with col_badge:
+            components.html(build_pipeline_status_badge_html(fdf), height=475, scrolling=False)
 
-        # Primary Interactive Analytics Switcher (including NEW Win/Loss Trend!)
-        view_mode = st.radio(
-            "Select Commercial View",
-            [
-                "📈 Margin & Outcome Cockpit",
-                "🏆 Win/Loss Trend & Loss Drivers",
-                "⏱️ AI Turnaround Runway",
-                "🔥 80/20 Supplier Cost Pareto",
-                "🔎 Repeat-Equipment Price Lookup",
-            ],
-            horizontal=True,
-            label_visibility="collapsed",
-        )
+        with col_main:
+            with st.container(border=True):
+                v_t1, v_t2, v_t3, v_t4, v_t5 = st.tabs([
+                    "📈 Margin Cockpit",
+                    "🏆 Win/Loss Trend",
+                    "⏱️ AI Turnaround",
+                    "🔥 Supplier Pareto",
+                    "🎯 Excellence Radar",
+                ])
+                with v_t1:
+                    st.plotly_chart(
+                        build_margin_sla_cockpit(fdf, target_margin=float(target_margin_floor), height=405),
+                        use_container_width=True,
+                    )
+                with v_t2:
+                    st.plotly_chart(build_win_loss_trend(fdf, height=405), use_container_width=True)
+                with v_t3:
+                    st.plotly_chart(
+                        build_turnaround_runway(fdf, ai_reduction_pct=float(ai_tat_reduction), height=405),
+                        use_container_width=True,
+                    )
+                with v_t4:
+                    st.plotly_chart(build_cost_variance_pareto(fdf, height=405), use_container_width=True)
+                with v_t5:
+                    win_index = round(min(100.0, (win_rate / 50.0) * 100.0), 1)
+                    pillars = {
+                        "Cost Accuracy": round(cost_acc_pct, 1),
+                        "On-Time SLA": round(sla_pct, 1),
+                        "Win Rate Index": win_index,
+                        "Data Completeness": round(data_comp_pct, 1),
+                    }
+                    targets = {
+                        "Cost Accuracy": 90.0,
+                        "On-Time SLA": 85.0,
+                        "Win Rate Index": 80.0,
+                        "Data Completeness": 95.0,
+                    }
+                    radar_notes = {
+                        "Cost Accuracy": f"Cost Accuracy: {cost_acc_pct:.1f}% within ±8% SAP baseline (Target: 90%)",
+                        "On-Time SLA": f"On-Time SLA: {sla_pct:.1f}% quoted within ≤5.0 days (Target: 85%)",
+                        "Win Rate Index": f"Actual Win Rate: {win_rate:.1f}% ({win_index:.0f}% of 50% stretch goal)",
+                        "Data Completeness": f"Data Completeness: {data_comp_pct:.1f}% clean records (Target: 95%)",
+                    }
+                    st.plotly_chart(
+                        build_excellence_radar(pillars, targets, notes=radar_notes, height=405),
+                        use_container_width=True,
+                    )
 
+        # Clean Tabbed Executive Heatmap Tables (Zero Clutter!)
+        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
         with st.container(border=True):
-            if "Cockpit" in view_mode:
-                st.plotly_chart(
-                    build_margin_sla_cockpit(fdf, target_margin=float(target_margin_floor)),
-                    use_container_width=True,
-                )
-            elif "Win/Loss" in view_mode:
-                st.plotly_chart(build_win_loss_trend(fdf), use_container_width=True)
-            elif "Runway" in view_mode:
-                st.plotly_chart(
-                    build_turnaround_runway(fdf, ai_reduction_pct=float(ai_tat_reduction)),
-                    use_container_width=True,
-                )
-            elif "Pareto" in view_mode:
-                st.plotly_chart(build_cost_variance_pareto(fdf), use_container_width=True)
-            else:
-                st.markdown("**Historical Pricing & SAP Cost Reference (Repeat Equipment & Spares)**")
+            hm_t1, hm_t2 = st.tabs([
+                "🔥 Historical Pricing & SAP Cost Heatmap (Repeat Equipment)",
+                "🧼 Data Quality & Cost Exception Heatmap Ledger",
+            ])
+            with hm_t1:
                 q_search = st.text_input(
-                    "Filter by Equipment Line or Supplier",
+                    "Search Equipment Line or Supplier",
                     placeholder="e.g. SAG Mill, NordCast, HPGR, Crusher...",
+                    label_visibility="collapsed",
                 )
                 view_ref = ref_pricing_df.copy()
                 if q_search.strip():
@@ -788,90 +782,44 @@ with tab_tower:
                         | view_ref["Supplier"].str.contains(q_search, case=False, na=False)
                     )
                     view_ref = view_ref[mask_s]
-                st.dataframe(view_ref, use_container_width=True, hide_index=True)
-
-        # Bottom Split: Transparent 4-Pillar Excellence Radar + Interactive Data Health Exception Triage
-        st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
-        e_l, e_r = st.columns([4.8, 7.2], gap="medium")
-        with e_l:
-            with st.container(border=True):
-                st.markdown("**🎯 4-Pillar GQS Commercial Excellence Radar**")
-                win_index = round(min(100.0, (win_rate / 50.0) * 100.0), 1)
-                pillars = {
-                    "Cost Accuracy": round(cost_acc_pct, 1),
-                    "On-Time SLA": round(sla_pct, 1),
-                    "Win Rate Index": win_index,
-                    "Data Completeness": round(data_comp_pct, 1),
-                }
-                targets = {
-                    "Cost Accuracy": 90.0,
-                    "On-Time SLA": 85.0,
-                    "Win Rate Index": 80.0,
-                    "Data Completeness": 95.0,
-                }
-                radar_notes = {
-                    "Cost Accuracy": f"Cost Accuracy: {cost_acc_pct:.1f}% quotes within ±8% SAP baseline (Target: 90%)",
-                    "On-Time SLA": f"On-Time SLA: {sla_pct:.1f}% quoted within ≤5.0 days (Target: 85%)",
-                    "Win Rate Index": f"Actual Decided Win Rate: {win_rate:.1f}% ({win_index:.0f}% of 50% stretch benchmark)",
-                    "Data Completeness": f"Data Completeness: {data_comp_pct:.1f}% clean SAP/CRM/SharePoint records (Target: 95%)",
-                }
-                st.plotly_chart(
-                    build_excellence_radar(pillars, targets, notes=radar_notes),
+                st.dataframe(
+                    style_pricing_heatmap(view_ref, target_margin=float(target_margin_floor)),
                     use_container_width=True,
+                    hide_index=True,
+                    height=330,
                 )
-                st.caption("Hover any vertex for exact benchmark definitions. Reacts live to sidebar Cost Shock slider.")
-
-        with e_r:
-            with st.container(border=True):
-                st.markdown("**🧼 Multi-Source Data Consolidation & Exception Triage Workbench**")
+            with hm_t2:
                 n_cost_exc = int(fdf["Cost_Exception"].sum())
                 n_margin_exc = int((fdf["Gross_Margin_Pct"] < 24.0).sum())
                 n_name_exc = int((~fdf["Naming_Compliant"]).sum())
 
-                dh1, dh2, dh3 = st.columns(3, gap="small")
-                dh1.markdown(
-                    f'<div class="health-chip"><div><div style="font-size:10px;font-weight:700;color:#64748B;">SAP COST SPIKES (≥8%)</div>'
-                    f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:16px;font-weight:700;color:#BE123C;">{n_cost_exc}</div></div>'
-                    f'<span style="font-size:10.5px;font-weight:700;color:#BE123C;background:#FFF1F2;padding:2px 8px;border-radius:999px;">Audit</span></div>',
-                    unsafe_allow_html=True,
-                )
-                dh2.markdown(
-                    f'<div class="health-chip"><div><div style="font-size:10px;font-weight:700;color:#64748B;">MARGIN FLOOR (&lt;24%)</div>'
-                    f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:16px;font-weight:700;color:#B45309;">{n_margin_exc}</div></div>'
-                    f'<span style="font-size:10.5px;font-weight:700;color:#B45309;background:#FFFBEB;padding:2px 8px;border-radius:999px;">Reprice</span></div>',
-                    unsafe_allow_html=True,
-                )
-                dh3.markdown(
-                    f'<div class="health-chip"><div><div style="font-size:10px;font-weight:700;color:#64748B;">SHAREPOINT NAMING</div>'
-                    f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:16px;font-weight:700;color:#6D54CE;">{n_name_exc}</div></div>'
-                    f'<span style="font-size:10.5px;font-weight:700;color:#5B21B6;background:#F5F3FF;padding:2px 8px;border-radius:999px;">Quarantine</span></div>',
-                    unsafe_allow_html=True,
-                )
-
                 triage_filter = st.radio(
-                    "Filter Ledger",
-                    ["All Recent", "Cost Spikes (≥8%)", "Margin Breaches (<24%)", "Naming Errors"],
+                    "Exception Filter",
+                    [
+                        f"All Recent ({len(fdf)})",
+                        f"Cost Spikes ≥8% ({n_cost_exc})",
+                        f"Margin <24% ({n_margin_exc})",
+                        f"Naming Errors ({n_name_exc})",
+                    ],
                     horizontal=True,
                     label_visibility="collapsed",
                 )
                 ledger_df = fdf.copy()
                 if "Cost Spikes" in triage_filter:
                     ledger_df = ledger_df[ledger_df["Cost_Exception"]]
-                elif "Margin Breaches" in triage_filter:
+                elif "Margin <24%" in triage_filter:
                     ledger_df = ledger_df[ledger_df["Gross_Margin_Pct"] < 24.0]
                 elif "Naming Errors" in triage_filter:
                     ledger_df = ledger_df[~ledger_df["Naming_Compliant"]]
 
-                show_cols = [
-                    "RFQ_ID", "GQS_Hub", "Equipment_Line", "Supplier",
-                    "SAP_Ref_Unit_Cost_EUR", "Supplier_Unit_Cost_EUR", "Cost_Variance_Pct",
-                    "Gross_Margin_Pct", "Turnaround_Days", "Status", "SharePoint_File",
-                ]
                 st.dataframe(
-                    ledger_df[show_cols].tail(20).iloc[::-1],
+                    style_exception_heatmap(
+                        ledger_df.tail(25).iloc[::-1],
+                        target_margin=float(target_margin_floor),
+                    ),
                     use_container_width=True,
                     hide_index=True,
-                    height=275,
+                    height=320,
                 )
 
 # ==============================================================================
@@ -1333,15 +1281,10 @@ with tab_gov:
             st.markdown("**🏢 Global GQS Hub Adoption Scorecard (4 Hubs)**")
             st.caption("Training completion, active BI adoption, and monthly automated hours saved by location.")
             st.dataframe(
-                hub_adopt_df,
-                column_config={
-                    "BI_Adoption_Pct": st.column_config.ProgressColumn("BI Adoption", min_value=0, max_value=100, format="%.1f%%"),
-                    "SharePoint_Score_Pct": st.column_config.ProgressColumn("SharePoint Std", min_value=0, max_value=100, format="%.1f%%"),
-                    "Hours_Saved_Mo": st.column_config.NumberColumn("Hours Saved/Mo", format="%d hrs"),
-                },
+                style_adoption_heatmap(hub_adopt_df),
                 use_container_width=True,
                 hide_index=True,
-                height=215,
+                height=195,
             )
             st.info(
                 "🏆 **Total Simulated Enablement Impact (Q4 Run-Rate):** **420 commercial hours/month** reclaimed across "
