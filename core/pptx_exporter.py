@@ -1,8 +1,9 @@
 """
-1-Click Executive Commercial PowerPoint (.pptx) Deck Generator.
+1-Click Dynamic Executive Commercial PowerPoint (.pptx) Deck Generator.
 
-Builds a crisp 4-slide widescreen 16:9 boardroom presentation from live filtered
-GQS quotation data using matplotlib (high-DPI PNGs) + python-pptx shapes.
+Builds a crisp 4-slide widescreen 16:9 boardroom presentation directly from the live
+filtered & What-If simulated GQS dataset (reflecting live Target Margin, Alloy Cost Shock,
+AI Turnaround Reduction, and Global GQS Hub breakdowns).
 """
 from __future__ import annotations
 
@@ -36,8 +37,13 @@ def _add_fig(slide, fig, left: float, top: float, width: float):
         buf.close()
 
 
-def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regions & Equipment Lines") -> bytes:
-    """Generate a 4-slide widescreen GQS Commercial Pricing & SLA Executive Deck."""
+def generate_gqs_executive_pptx(
+    df: pd.DataFrame,
+    filter_label: str = "All Hubs & Equipment Lines",
+    target_margin: float = 29.0,
+    ai_tat_reduction: float = 35.0,
+) -> bytes:
+    """Generate a dynamic 4-slide widescreen GQS Commercial Pricing & SLA Executive Deck."""
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
@@ -75,9 +81,12 @@ def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regio
         pt.font.size = Pt(10.5)
         pt.font.color.rgb = RGBColor(103, 232, 249)
 
-        ft = slide.shapes.add_textbox(Inches(0.42), Inches(7.10), Inches(9.2), Inches(0.25))
+        ft = slide.shapes.add_textbox(Inches(0.42), Inches(7.10), Inches(9.4), Inches(0.25))
         pf = ft.text_frame.paragraphs[0]
-        pf.text = f"Alexander Cardenas · Commercial GQS & AI Enablement Portfolio | Generated {dt.date.today().strftime('%d %b %Y')}"
+        pf.text = (
+            f"Alexander Cardenas · Commercial GQS & AI Enablement Portfolio | "
+            f"Generated {dt.date.today().strftime('%d %b %Y')}"
+        )
         pf.font.size = Pt(9)
         pf.font.color.rgb = RGBColor(100, 116, 139)
 
@@ -125,17 +134,24 @@ def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regio
     decided = df[df["Status"].isin(["Won", "Lost - Price", "Lost - Lead Time"])]
     win_rate = (decided["Status"] == "Won").mean() * 100.0 if not decided.empty else 0.0
     avg_tat = df["Turnaround_Days"].mean() if tot_q else 0.0
+    ai_sim_tat = avg_tat * (1.0 - ai_tat_reduction / 100.0)
 
     try:
         # ── SLIDE 1: EXECUTIVE KPI SUMMARY & EQUIPMENT MARGIN COCKPIT ─────────
         s1 = prs.slides.add_slide(blank)
-        add_chrome(s1, "GQS COMMERCIAL PRICING & QUOTATION CONTROL TOWER", f"Executive Overview & Margin Performance  |  {filter_label}", 1)
+        add_chrome(
+            s1,
+            "GQS COMMERCIAL PRICING & QUOTATION CONTROL TOWER",
+            f"Executive Overview & Margin Performance  |  {filter_label}",
+            1,
+        )
 
         bw, gap = 2.95, 0.23
         x0 = (13.333 - (bw * 4 + gap * 3)) / 2
+        m_accent = RGBColor(16, 185, 129) if avg_m >= target_margin else RGBColor(225, 29, 72)
         add_kpi(s1, x0, 1.05, bw, 0.92, "QUOTED PIPELINE", f"EUR {pipe_m:.1f}M", f"{tot_q:,} Synthetic RFQs", RGBColor(47, 92, 168))
-        add_kpi(s1, x0 + (bw + gap), 1.05, bw, 0.92, "AVG GROSS MARGIN", f"{avg_m:.1f}%", "Target Benchmark: 29.0%", RGBColor(16, 185, 129))
-        add_kpi(s1, x0 + (bw + gap) * 2, 1.05, bw, 0.92, "ON-TIME SLA (<=5D)", f"{sla_pct:.1f}%", f"Avg Turnaround: {avg_tat:.1f} days", RGBColor(8, 145, 178))
+        add_kpi(s1, x0 + (bw + gap), 1.05, bw, 0.92, "AVG GROSS MARGIN", f"{avg_m:.1f}%", f"Live Target: {target_margin:.0f}%", m_accent)
+        add_kpi(s1, x0 + (bw + gap) * 2, 1.05, bw, 0.92, "ON-TIME SLA (<=5D)", f"{sla_pct:.1f}%", f"Avg {avg_tat:.1f}d -> AI {ai_sim_tat:.1f}d", RGBColor(8, 145, 178))
         add_kpi(s1, x0 + (bw + gap) * 3, 1.05, bw, 0.92, "DECIDED WIN RATE", f"{win_rate:.1f}%", f"{int((df['Status'] == 'Won').sum())} Won Quotes", RGBColor(109, 84, 206))
 
         work_s1 = df.copy()
@@ -181,16 +197,16 @@ def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regio
                     ax1_b.text(xi, bm + vb / 2.0, f"{int(vb)}", ha="center", va="center", fontsize=8.5, fontweight="bold", color=b_txt, zorder=4)
             btm += vals_b
 
-        ax1.axhline(29.0, color="#0891B2", linestyle=":", linewidth=1.4, alpha=0.65, zorder=2)
+        ax1.axhline(target_margin, color="#0891B2", linestyle=":", linewidth=1.4, alpha=0.65, zorder=2)
         ln_m, = ax1.plot(x, eq["Margin"], color="#06B6D4", linewidth=3.2, zorder=6)
         ax1.fill_between(x, 0, eq["Margin"], color="#06B6D4", alpha=0.08, zorder=1)
         h_leg.insert(0, ln_m)
         l_leg.insert(0, "Avg Gross Margin %")
 
         for xi, qv, mv in zip(x, eq["Quotes"], eq["Margin"]):
-            mc = "#0891B2" if mv >= 29.0 else ("#D97706" if mv >= 27.0 else "#E11D48")
-            mbg = "#ECFEFF" if mv >= 29.0 else ("#FFFBEB" if mv >= 27.0 else "#FFF1F2")
-            mbd = "#A5F3FC" if mv >= 29.0 else ("#FDE68A" if mv >= 27.0 else "#FECDD3")
+            mc = "#0891B2" if mv >= target_margin else ("#D97706" if mv >= target_margin - 2.0 else "#E11D48")
+            mbg = "#ECFEFF" if mv >= target_margin else ("#FFFBEB" if mv >= target_margin - 2.0 else "#FFF1F2")
+            mbd = "#A5F3FC" if mv >= target_margin else ("#FDE68A" if mv >= target_margin - 2.0 else "#FECDD3")
             ax1.scatter([xi], [mv], s=75, color=mc, edgecolors="white", linewidths=2.0, zorder=8)
             ax1.annotate(
                 f"{mv:.1f}%", xy=(xi, mv), xytext=(0, 11), textcoords="offset points",
@@ -217,30 +233,41 @@ def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regio
         plt.tight_layout()
         _add_fig(s1, fig1, 0.45, 2.15, 12.4)
 
-        # ── SLIDE 2: REGIONAL PERFORMANCE & TURNAROUND SLA ────────────────────
+        # ── SLIDE 2: GLOBAL HUB PIPELINE & AI TURNAROUND IMPACT ───────────────
         s2 = prs.slides.add_slide(blank)
-        add_chrome(s2, "REGIONAL QUOTATION SLA & TURNAROUND BENCHMARK", f"Regional Margin, Win Rate & Turnaround Speed  |  {filter_label}", 2)
-        reg = df.groupby("Region", as_index=False).agg(
+        grp_col = "GQS_Hub" if "GQS_Hub" in df.columns else "Region"
+        add_chrome(
+            s2,
+            "GLOBAL GQS HUB PERFORMANCE & AI TURNAROUND SIMULATOR",
+            f"Quoted Pipeline & Current vs. AI-Simulated Turnaround (-{ai_tat_reduction:.0f}%)  |  {filter_label}",
+            2,
+        )
+        hub_df = df.groupby(grp_col, as_index=False).agg(
             Pipeline_M=("Total_Quote_EUR", lambda s: s.sum() / 1e6),
             TAT=("Turnaround_Days", "mean"),
-            SLA=("SLA_Met", lambda s: s.mean() * 100.0),
-        ).sort_values("Pipeline_M", ascending=False)
+        ).sort_values("Pipeline_M", ascending=False).reset_index(drop=True)
+        hub_df["AI_TAT"] = (hub_df["TAT"] * (1.0 - ai_tat_reduction / 100.0)).clip(lower=1.0)
 
         fig2, (a2l, a2r) = plt.subplots(1, 2, figsize=(12.2, 4.9), dpi=DPI)
-        a2l.barh(reg["Region"], reg["Pipeline_M"], color="#0891B2", height=0.52)
+        a2l.barh(hub_df[grp_col], hub_df["Pipeline_M"], color="#0891B2", height=0.50)
         a2l.invert_yaxis()
-        a2l.set_title("Quoted Pipeline by Region (EUR M)", fontweight="bold", pad=12)
-        for i, v in enumerate(reg["Pipeline_M"]):
+        a2l.set_title("Quoted Pipeline by Global Hub (EUR M)", fontweight="bold", pad=12)
+        for i, v in enumerate(hub_df["Pipeline_M"]):
             a2l.text(v + 0.15, i, f"EUR {v:.1f}M", va="center", fontweight="bold", fontsize=9.5)
         a2l.grid(False)
 
-        colors_tat = ["#E11D48" if v > 5.0 else "#10B981" for v in reg["TAT"]]
-        a2r.barh(reg["Region"], reg["TAT"], color=colors_tat, height=0.52)
-        a2r.axvline(5.0, color="#0F172A", linestyle="--", linewidth=1.4)
+        y_pos = np.arange(len(hub_df))
+        a2r.barh(y_pos - 0.17, hub_df["TAT"], height=0.32, color="#E11D48", alpha=0.82, label="Current Avg TAT")
+        a2r.barh(y_pos + 0.17, hub_df["AI_TAT"], height=0.32, color="#10B981", alpha=0.88, label=f"AI-Assisted (-{ai_tat_reduction:.0f}%)")
+        a2r.axvline(5.0, color="#0F172A", linestyle="--", linewidth=1.4, label="5.0d SLA Target")
+        a2r.set_yticks(y_pos)
+        a2r.set_yticklabels(hub_df[grp_col], fontweight="bold")
         a2r.invert_yaxis()
-        a2r.set_title("Avg Turnaround Days vs. 5.0d Target", fontweight="bold", pad=12)
-        for i, v in enumerate(reg["TAT"]):
-            a2r.text(v + 0.12, i, f"{v:.1f}d", va="center", fontweight="bold", fontsize=9.5)
+        a2r.set_title("Avg Turnaround Days: Current vs. AI Target", fontweight="bold", pad=12)
+        for i, (cur, ai_v) in enumerate(zip(hub_df["TAT"], hub_df["AI_TAT"])):
+            a2r.text(cur + 0.10, i - 0.17, f"{cur:.1f}d", va="center", fontweight="bold", fontsize=8.8, color="#991B1B")
+            a2r.text(ai_v + 0.10, i + 0.17, f"{ai_v:.1f}d", va="center", fontweight="bold", fontsize=8.8, color="#047857")
+        a2r.legend(loc="lower right", frameon=True, fontsize=8.2)
         a2r.grid(False)
         for ax in (a2l, a2r):
             for sp in ("top", "right"):
@@ -250,7 +277,12 @@ def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regio
 
         # ── SLIDE 3: SUPPLIER COST VARIANCE PARETO ────────────────────────────
         s3 = prs.slides.add_slide(blank)
-        add_chrome(s3, "SUPPLIER COST VARIANCE & MARGIN PROTECTION (80/20 PARETO)", f"Suppliers Driving Variance Against SAP Baseline  |  {filter_label}", 3)
+        add_chrome(
+            s3,
+            "SUPPLIER COST VARIANCE & MARGIN PROTECTION (80/20 PARETO)",
+            f"Suppliers Driving Variance Against SAP Baseline  |  {filter_label}",
+            3,
+        )
         tmp = df.copy()
         tmp["Overrun_k"] = np.maximum(0.0, (tmp["Supplier_Unit_Cost_EUR"] - tmp["SAP_Ref_Unit_Cost_EUR"]) * tmp["Qty"]) / 1e3
         sup = tmp.groupby("Supplier", as_index=False)["Overrun_k"].sum().sort_values("Overrun_k", ascending=False).head(8)
@@ -259,16 +291,16 @@ def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regio
         fig3, ax3 = plt.subplots(figsize=(12.2, 5.0), dpi=DPI)
         ax3r = ax3.twinx()
         xs = np.arange(len(sup))
-        ax3.bar(xs, sup["Overrun_k"], color="#E11D48", alpha=0.80, width=0.55)
-        ax3r.plot(xs, sup["Cum"], color="#0F172A", linewidth=2.6, marker="o")
-        ax3r.axhline(80.0, color="#2F5CA8", linestyle="--", linewidth=1.3)
+        ax3.bar(xs, sup["Overrun_k"], color="#E11D48", alpha=0.78, width=0.55)
+        ax3r.plot(xs, sup["Cum"], color="#0891B2", linewidth=2.8, marker="o")
+        ax3r.axhline(80.0, color="#0F172A", linestyle="--", linewidth=1.3)
         ax3.set_xticks(xs)
         ax3.set_xticklabels(sup["Supplier"], rotation=20, ha="right", fontsize=9, fontweight="bold")
         ax3.set_ylabel("Overrun vs SAP (k EUR)", fontweight="bold")
         ax3r.set_ylabel("Cumulative Share (%)", fontweight="bold")
-        ax3r.set_ylim(0, 110)
+        ax3r.set_ylim(0, 112)
         for xi, v in zip(xs, sup["Overrun_k"]):
-            ax3.text(xi, v + 4, f"€{v:.0f}k", ha="center", fontsize=8.5, fontweight="bold")
+            ax3.text(xi, v + max(sup["Overrun_k"].max() * 0.02, 2.0), f"EUR {v:.0f}k", ha="center", fontsize=8.5, fontweight="bold")
         ax3.grid(False)
         ax3r.grid(False)
         ax3.spines["top"].set_visible(False)
@@ -276,17 +308,43 @@ def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regio
         plt.tight_layout()
         _add_fig(s3, fig3, 0.45, 1.30, 12.4)
 
-        # ── SLIDE 4: DATA GOVERNANCE & CONTROLLED AI ENABLEMENT ROADMAP ───────
+        # ── SLIDE 4: DATA GOVERNANCE, AI AGENTS & GLOBAL ADOPTION ROADMAP ────
         s4 = prs.slides.add_slide(blank)
-        add_chrome(s4, "GQS DATA GOVERNANCE & CONTROLLED AI ENABLEMENT ROADMAP", "Phased Implementation: Trusted Data Foundation -> Human-in-the-Loop AI Agents", 4)
+        add_chrome(
+            s4,
+            "GQS DATA GOVERNANCE, CONTROLLED AI & ADOPTION ROADMAP",
+            "90-Day Enablement Blueprint Across Espoo, York PA, Sorocaba & Vadodara",
+            4,
+        )
 
         pillars = [
-            ("PHASE 1 · DATA FOUNDATION", "ETO SharePoint Standards\n& SAP Cost Baseline",
-             "• Standard naming: [Region]_[Equip]_[RFQ]_[Rev]_[Status]\n• Automated schema & completeness checks\n• Single-source historical repeat-part price lookup", RGBColor(47, 92, 168)),
-            ("PHASE 2 · CONTROLLED AUTOMATION", "Supplier Quote PDF Parser\n& Cost Exception Gate",
-             "• Zero manual re-keying of vendor PDF quotes\n• Automated >+8% cost spike & <24% margin alerts\n• Human-in-the-loop diff approval + Excel audit log", RGBColor(16, 185, 129)),
-            ("PHASE 3 · AI AGENTS & ADOPTION", "Quotation Triage Agent\n& Stakeholder Enablement",
-             "• Cuts ETO quote turnaround time by 30–40%\n• Role-based training & adoption KPIs across regions\n• Full alignment with IT, Digital & AI security controls", RGBColor(109, 84, 206)),
+            (
+                "DAYS 1–30 · DATA FOUNDATION",
+                "ETO SharePoint Standards\n& SAP Cost Baseline",
+                "• Standard naming: [Region]_[Equip]_[RFQ]_[Rev]_[Status]\n"
+                "• Automated schema & quarantine validation rules\n"
+                "• Consolidated SAP/CRM repeat-part price lookup\n"
+                "• Clear regional data ownership & KPI dictionary",
+                RGBColor(47, 92, 168),
+            ),
+            (
+                "DAYS 31–60 · CONTROLLED AI",
+                "PDF Quote Parser & AI\nTriage Approval Gate",
+                "• Zero manual re-keying of supplier PDF quotations\n"
+                "• Automated >+8% cost spike & <24% margin alerts\n"
+                "• AI EV repricing scenarios & supplier email drafts\n"
+                "• Human-in-the-loop sign-off + Excel audit log",
+                RGBColor(217, 119, 6),
+            ),
+            (
+                "DAYS 61–90 · GLOBAL ADOPTION",
+                "Hub Enablement, Champions\n& Continuous Tracking",
+                "• Role-based training across Espoo, York, Sorocaba, Vadodara\n"
+                "• Monthly adoption KPIs (95% SharePoint compliance)\n"
+                "• Cuts ETO quote turnaround time by 30–40%\n"
+                "• Full IT, Digital & AI governance alignment",
+                RGBColor(8, 145, 178),
+            ),
         ]
         cw = 3.92
         cgap = 0.36
@@ -320,7 +378,7 @@ def generate_gqs_executive_pptx(df: pd.DataFrame, filter_label: str = "All Regio
 
             p2 = tf.add_paragraph()
             p2.text = "\n" + body
-            p2.font.size = Pt(11.5)
+            p2.font.size = Pt(11.2)
             p2.font.color.rgb = RGBColor(51, 65, 85)
 
         out = io.BytesIO()
