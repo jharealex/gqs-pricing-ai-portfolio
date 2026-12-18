@@ -661,24 +661,31 @@ def style_exception_heatmap(ledger_df: pd.DataFrame, target_margin: float = 29.0
 
 
 def style_adoption_heatmap(hub_df: pd.DataFrame):
-    """Style Global GQS Hub Adoption Scorecard as an executive heatmap."""
-    disp = hub_df.rename(columns={
-        "GQS_Hub": "Global Hub",
-        "Region_Scope": "Region Scope",
+    """Style Global GQS Hub Adoption Scorecard as an executive heatmap with zero column clipping."""
+    disp = hub_df.copy()
+    disp["Region_Scope"] = disp["Region_Scope"].replace({
+        "EMEA & Africa/ME": "EMEA / MEA",
+        "North America": "N. America",
+        "South America (LATAM)": "LATAM",
+        "APAC & Global Support": "APAC",
+    })
+    disp = disp.rename(columns={
+        "GQS_Hub": "Hub",
+        "Region_Scope": "Region",
         "Specialists_Trained": "Trained",
-        "BI_Adoption_Pct": "BI Adoption",
-        "SharePoint_Score_Pct": "SharePoint Std",
-        "Hours_Saved_Mo": "Hours Saved/Mo",
-        "Champion_Status": "Maturity Stage",
-    }).copy()
+        "BI_Adoption_Pct": "BI Adopt",
+        "SharePoint_Score_Pct": "SP Std",
+        "Hours_Saved_Mo": "Saved/Mo",
+        "Champion_Status": "Stage",
+    })
 
     return (
         disp.style
         .format({
-            "BI Adoption": "{:.1f}%",
-            "SharePoint Std": "{:.1f}%",
-            "Hours Saved/Mo": "{:,} hrs",
+            "BI Adopt": "{:.1f}%",
+            "SP Std": "{:.1f}%",
+            "Saved/Mo": "{:,}h",
         })
-        .map(lambda v: _heat_high_good(v, 80.0, 91.0, 95.0), subset=["BI Adoption", "SharePoint Std"])
-        .map(lambda v: _heat_volume_blue(v, 95.0, 125.0), subset=["Hours Saved/Mo"])
+        .map(lambda v: _heat_high_good(v, 80.0, 91.0, 95.0), subset=["BI Adopt", "SP Std"])
+        .map(lambda v: _heat_volume_blue(v, 95.0, 125.0), subset=["Saved/Mo"])
     )
