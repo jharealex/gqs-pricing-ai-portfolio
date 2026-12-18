@@ -379,7 +379,7 @@ def build_margin_sla_cockpit(df: pd.DataFrame, target_margin: float = 29.0, heig
     )
 
     fig.update_layout(
-        **_base_layout(height=height, margin=dict(l=55, r=30, t=78, b=36)),
+        **_base_layout(height=height, margin=dict(l=55, r=30, t=92, b=36)),
         barmode="stack",
         hovermode="closest",
         legend=dict(
