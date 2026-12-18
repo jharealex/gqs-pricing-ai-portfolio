@@ -534,10 +534,6 @@ def _toggle_bucket(bucket_name: str):
 def _apply_bucket_filter(df_in: pd.DataFrame, bucket: str) -> pd.DataFrame:
     if df_in.empty or bucket == "All":
         return df_in
-    if bucket == "Won (Repeat)":
-        return df_in[(df_in["Status"] == "Won") & (df_in["Quote_Type"] == "Repeat Equipment")]
-    if bucket == "Won (ETO)":
-        return df_in[(df_in["Status"] == "Won") & (df_in["Quote_Type"] == "ETO Custom")]
     return df_in[df_in["Status"] == bucket]
 
 
@@ -1063,12 +1059,11 @@ with tab_tower:
             scrolling=False,
         )
         _b_counts = [
-            ("Won (Repeat)", "💎 Won Repeat", int(((badge_df["Status"] == "Won") & (badge_df["Quote_Type"] == "Repeat Equipment")).sum())),
-            ("Won (ETO)", "🟢 Won ETO", int(((badge_df["Status"] == "Won") & (badge_df["Quote_Type"] == "ETO Custom")).sum())),
-            ("Quoted - Open", "🟠 Quoted Open", int((badge_df["Status"] == "Quoted - Open").sum())),
+            ("Won", "🟢 Won", int((badge_df["Status"] == "Won").sum())),
+            ("Quoted - Open", "🔵 Quoted Open", int((badge_df["Status"] == "Quoted - Open").sum())),
             ("In Review", "🟡 In Review", int((badge_df["Status"] == "In Review").sum())),
-            ("Lost - Lead Time", "⏳ Lost Lead", int((badge_df["Status"] == "Lost - Lead Time").sum())),
-            ("Lost - Price", "🔴 Lost Price", int((badge_df["Status"] == "Lost - Price").sum())),
+            ("Lost - Price", "🔴 Lost — Price", int((badge_df["Status"] == "Lost - Price").sum())),
+            ("Lost - Lead Time", "🟠 Lost — Lead", int((badge_df["Status"] == "Lost - Lead Time").sum())),
         ]
         bp_cols = st.columns(6, gap="small")
         for bcol, (b_key, b_lbl, b_n) in zip(bp_cols, _b_counts):
