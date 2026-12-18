@@ -91,6 +91,7 @@ def build_command_header_html(
     background: transparent;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     overflow: hidden;
+    padding: 4px 2px 10px 2px;
   }}
   .cmd-hdr {{
     background:
