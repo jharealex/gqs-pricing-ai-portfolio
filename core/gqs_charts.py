@@ -186,8 +186,8 @@ def build_margin_sla_cockpit(df: pd.DataFrame, target_margin: float = 29.0, heig
             orientation="h",
             width=0.58,
             marker=dict(
-                color="rgba(49, 76, 168, 0.14)",
-                line=dict(color="rgba(49, 76, 168, 0.30)", width=1.1),
+                color="rgba(49, 76, 168, 0.20)",
+                line=dict(color="rgba(49, 76, 168, 0.38)", width=1.1),
                 cornerradius=6,
             ),
             text=[
