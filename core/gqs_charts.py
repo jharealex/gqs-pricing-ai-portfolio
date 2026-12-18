@@ -335,10 +335,10 @@ def build_margin_sla_cockpit(df: pd.DataFrame, target_margin: float = 29.0, heig
         hits_inside = any(abs(default_pill_y1 - ly) < 4.5 for ly in occupied_label_ys[xi])
         hits_cap = abs(default_pill_y1 - cap_y1) < 4.5
         dot_hits_cap = abs(m_pct - cap_y1) < 2.2
-        can_lift = (bar_top_y1 + 6.5) <= 42.2
+        can_lift = (bar_top_y1 + 4.8) <= 44.2
 
         if (hits_inside or hits_cap) and can_lift:
-            lifted_y1 = min(42.2, max(bar_top_y1 + 5.8, m_pct + 5.5))
+            lifted_y1 = min(43.5, max(bar_top_y1 + 5.2, m_pct + 5.5))
             fig.add_annotation(
                 x=xi, y=m_pct, xref="x", yref="y", ax=xi, ay=lifted_y1, axref="x", ayref="y",
                 text=f"<b>{m_pct:.1f}%</b>",
