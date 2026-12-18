@@ -1144,131 +1144,263 @@ with tab_agent:
     )
     sm = agent_out["summary"]
 
-    # Executive Verdict Strip
+    # ── ZONE 0: EXECUTIVE AGENT VERDICT HERO STRIP ────────────────────────────
     tier_styles = {
-        "high": ("#FFF1F2", "#FECDD3", "#BE123C"),
-        "medium": ("#FFFBEB", "#FDE68A", "#B45309"),
-        "low": ("#ECFDF5", "#A7F3D0", "#047857"),
+        "high": ("linear-gradient(110deg,#FFF1F2 0%,#FFFFFF 65%)", "#FECDD3", "#BE123C", "#FFE4E6"),
+        "medium": ("linear-gradient(110deg,#FFFBEB 0%,#FFFFFF 65%)", "#FDE68A", "#B45309", "#FEF3C7"),
+        "low": ("linear-gradient(110deg,#ECFDF5 0%,#FFFFFF 65%)", "#A7F3D0", "#047857", "#D1FAE5"),
     }
-    t_bg, t_bd, t_fg = tier_styles[sm["risk_tier"]]
+    t_bg, t_bd, t_fg, t_pill = tier_styles[sm["risk_tier"]]
+    tot_ms = sum(int(s["latency_ms"]) for s in agent_out["tool_trace"])
     st.markdown(
-        f'<div style="background:{t_bg};border:1px solid {t_bd};border-left:5px solid {t_fg};'
-        f'border-radius:14px;padding:14px 18px;margin:10px 0 14px 0;">'
-        f'  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
-        f'    <span style="font-size:11px;font-weight:800;letter-spacing:0.8px;color:{t_fg};">🤖 AI TRIAGE VERDICT · {sm["risk_level"]}</span>'
-        f'    <span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;color:#334155;">'
-        f'      {sm["rfq_id"]} · {sm["hub"]} · {sm["equipment"]} (Qty {sm["qty"]})'
-        f'    </span>'
-        f'  </div>'
-        f'  <div style="font-size:14.5px;font-weight:800;color:#0F172A;margin-top:6px;">{sm["headline"]}</div>'
-        f'  <div style="font-size:12px;color:#475569;margin-top:4px;">'
-        f'    SAP Baseline: <b>€{sm["sap_baseline"]:,.0f}</b> · Supplier Quote: <b>€{sm["supplier_cost"]:,.0f} ({sm["cost_var_pct"]:+.1f}%)</b> · '
-        f'    Current Margin: <b>{sm["current_margin"]:.1f}%</b> · Peer Win Rate: <b>{sm["hist_win_rate"]:.1f}%</b>'
-        f'  </div>'
-        f'</div>',
+        f"""
+<div style="background:{t_bg};border:1px solid {t_bd};border-left:5px solid {t_fg};border-radius:16px;padding:16px 20px;margin:10px 0 14px 0;box-shadow:0 8px 22px -16px rgba(15,23,42,0.16);">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+<span style="font-size:10.5px;font-weight:800;letter-spacing:0.9px;color:{t_fg};background:{t_pill};padding:4px 10px;border-radius:999px;">🤖 AI TRIAGE VERDICT · {sm["risk_level"]}</span>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+<span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:#1E293B;background:#F8FAFC;border:1px solid #E2E8F0;padding:3px 10px;border-radius:999px;">{sm["rfq_id"]} · {sm["hub"]}</span>
+<span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:#0E7490;background:#ECFEFF;border:1px solid #A5F3FC;padding:3px 10px;border-radius:999px;">⚡ 4 Tools · {tot_ms}ms</span>
+</div>
+</div>
+<div style="font-size:16px;font-weight:800;color:#0F172A;margin-top:9px;letter-spacing:-0.25px;">{sm["headline"]}</div>
+<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:#475569;">
+<span>SAP Baseline: <b style="color:#0F172A;font-family:'JetBrains Mono',monospace;">€{sm["sap_baseline"]:,.0f}</b></span>
+<span>Supplier Quote: <b style="color:{t_fg};font-family:'JetBrains Mono',monospace;">€{sm["supplier_cost"]:,.0f} ({sm["cost_var_pct"]:+.1f}%)</b></span>
+<span>Current Margin: <b style="color:{t_fg};font-family:'JetBrains Mono',monospace;">{sm["current_margin"]:.1f}%</b></span>
+<span>Peer Win Rate: <b style="color:#0F172A;font-family:'JetBrains Mono',monospace;">{sm["hist_win_rate"]:.1f}%</b></span>
+<span>Qty: <b style="color:#0F172A;">{sm["qty"]} × {sm["equipment"]}</b></span>
+</div>
+</div>
+""",
         unsafe_allow_html=True,
     )
 
-    # Split: Left = Tool-Call Reasoning Trace | Right = Repricing Scenarios & Guardrails
-    tr_col, sc_col = st.columns([5.2, 6.8], gap="medium")
-    with tr_col:
-        with st.container(border=True):
-            st.markdown("**🔎 Verifiable Multi-Tool Agent Execution Trace**")
-            st.caption("Every recommendation is grounded in auditable ERP, CRM, and SharePoint checks.")
-            st_badge_map = {
-                "PASS": ("#ECFDF5", "#047857"),
-                "WARN": ("#FFFBEB", "#B45309"),
-                "BLOCK": ("#FFF1F2", "#BE123C"),
+    # ── ZONE 1 (FULL WIDTH): HORIZONTAL 4-STEP AGENT EXECUTION PIPELINE ──────
+    st_meta = {
+        "PASS": ("#10B981", "#ECFDF5", "#047857", "#A7F3D0"),
+        "WARN": ("#F59E0B", "#FFFBEB", "#B45309", "#FDE68A"),
+        "BLOCK": ("#E11D48", "#FFF1F2", "#BE123C", "#FECDD3"),
+    }
+    step_kpis = [
+        (f"{sm['cost_var_pct']:+.1f}% vs SAP", "SAP S/4 Costing Check"),
+        (f"{sm['hist_win_rate']:.1f}% Win Rate", "Salesforce Elasticity"),
+        ("Compliant" if agent_out["tool_trace"][2]["status"] == "PASS" else "Auto-Rename Flag", "SharePoint Governance"),
+        (f"{sm['current_margin']:.1f}% Margin", "Commercial Authority Gate"),
+    ]
+    pipe_cards = []
+    for idx_s, (step, (kpi_big, nice_title)) in enumerate(zip(agent_out["tool_trace"], step_kpis)):
+        ac, sbg, sfg, sbd = st_meta.get(step["status"], ("#64748B", "#F1F5F9", "#334155", "#CBD5E1"))
+        pipe_cards.append(
+            f'<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-top:3.5px solid {ac};'
+            f'border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;'
+            f'box-shadow:0 4px 16px -12px rgba(15,23,42,0.14);">'
+            f'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">'
+            f'<span style="font-family:\'JetBrains Mono\',monospace;font-size:10px;font-weight:700;color:#475569;background:#F1F5F9;padding:2.5px 7px;border-radius:7px;">STEP {step["step"]} · {step["latency_ms"]}ms</span>'
+            f'<span style="font-size:9.8px;font-weight:800;padding:2.5px 8px;border-radius:999px;background:{sbg};color:{sfg};border:1px solid {sbd};">{step["status"]}</span>'
+            f'</div>'
+            f'<div style="font-size:11.2px;font-weight:700;color:#64748B;">{nice_title}</div>'
+            f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:17px;font-weight:700;color:#0F172A;margin:3px 0 6px 0;">{kpi_big}</div>'
+            f'<div style="font-size:11.6px;color:#475569;line-height:1.42;">{step["finding"]}</div>'
+            f'</div>'
+        )
+
+    st.markdown(
+        f"""
+<div style="display:flex;justify-content:space-between;align-items:center;margin:2px 0 8px 0;">
+<span style="font-size:13.5px;font-weight:800;color:#0F172A;">🔎 Auditable 4-Stage Agent Execution Pipeline</span>
+<span style="font-size:11px;color:#64748B;font-weight:600;">Zero hallucination · Deterministic ERP, CRM &amp; SharePoint tool checks</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px;margin-bottom:8px;">
+{''.join(pipe_cards)}
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+
+    with st.expander("</> Inspect Raw Agent Tool Queries & Execution Audit Log", expanded=False):
+        trace_df = pd.DataFrame([
+            {
+                "Step": s["step"],
+                "Tool Endpoint": s["tool"],
+                "Latency": f"{s['latency_ms']} ms",
+                "Status": s["status"],
+                "Executed Query / Rule": s["query"],
             }
-            for step in agent_out["tool_trace"]:
-                sbg, sfg = st_badge_map.get(step["status"], ("#F1F5F9", "#334155"))
-                st.markdown(
-                    f'<div class="trace-row">'
-                    f'  <div class="trace-step">{step["step"]}</div>'
-                    f'  <div style="flex:1;">'
-                    f'    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'
-                    f'      <b style="font-size:12.5px;color:#0F172A;">{step["tool"]}</b>'
-                    f'      <span>'
-                    f'        <span style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:#64748B;margin-right:6px;">{step["latency_ms"]}ms</span>'
-                    f'        <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:{sbg};color:{sfg};">{step["status"]}</span>'
-                    f'      </span>'
-                    f'    </div>'
-                    f'    <div class="trace-code">{step["query"]}</div>'
-                    f'    <div style="font-size:11.5px;color:#334155;line-height:1.4;">{step["finding"]}</div>'
-                    f'  </div>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
+            for s in agent_out["tool_trace"]
+        ])
+        st.dataframe(trace_df, use_container_width=True, hide_index=True)
 
-            st.markdown("**🛡️ Enforced Enterprise AI Guardrails**")
-            for gd in agent_out["guardrails"]:
-                g_col = "#B45309" if gd["status"] == "TRIGGERED" else "#047857"
-                g_bg = "#FFFBEB" if gd["status"] == "TRIGGERED" else "#ECFDF5"
-                st.markdown(
-                    f'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;'
-                    f'padding:7px 10px;border-bottom:1px solid #F1F5F9;font-size:11.5px;">'
-                    f'  <div><b style="color:#0F172A;">{gd["policy"]}</b><div style="color:#64748B;font-size:11px;">{gd["detail"]}</div></div>'
-                    f'  <span style="font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:{g_bg};color:{g_col};white-space:nowrap;">{gd["status"]}</span>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
+    # ── ZONE 2 (FULL WIDTH): INTERACTIVE EV REPRICING STUDIO ─────────────────
+    st.markdown("<div style='height:6px;'></div>", unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown(
+            """
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+<div>
+<div style="font-size:15px;font-weight:800;color:#0F172A;">⚖️ AI-Modeled Commercial Repricing Studio (Expected-Value Optimization)</div>
+<div style="font-size:12px;color:#64748B;">Compare Gross Margin, Win Probability &amp; Expected Profit side-by-side before selecting your approved offer.</div>
+</div>
+<span style="font-size:10.5px;font-weight:800;color:#0E7490;background:#ECFEFF;border:1px solid #A5F3FC;padding:4px 10px;border-radius:999px;">EV = Qty × Unit Profit × Win Prob</span>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
 
-    with sc_col:
-        with st.container(border=True):
-            st.markdown("**⚖️ AI-Modeled Commercial Repricing Scenarios (Expected-Value Optimization)**")
-            st.caption("Balances gross margin protection against historical equipment win-rate elasticity.")
-            sc_cols = st.columns(3, gap="small")
-            for c_sc, sc in zip(sc_cols, agent_out["scenarios"]):
-                cls = "scenario-card scenario-rec" if sc["recommended"] else "scenario-card"
-                b_bg = "#0891B2" if sc["recommended"] else "#F1F5F9"
-                b_fg = "#FFFFFF" if sc["recommended"] else "#475569"
-                c_sc.markdown(
-                    f'<div class="{cls}">'
-                    f'  <span style="font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:{b_bg};color:{b_fg};">{sc["badge"]}</span>'
-                    f'  <div style="font-size:13px;font-weight:800;color:#0F172A;margin-top:8px;">{sc["name"]}</div>'
-                    f'  <div style="font-family:\'JetBrains Mono\',monospace;font-size:21px;font-weight:700;color:#0E7490;margin:8px 0 2px 0;">€{sc["unit_price"]:,.0f}</div>'
-                    f'  <div style="font-size:10.5px;color:#64748B;margin-bottom:8px;">Unit Offer · Total €{sc["total_quote"]:,.0f}</div>'
-                    f'  <div style="font-size:11.5px;color:#0F172A;line-height:1.55;">'
-                    f'    • Margin: <b>{sc["gross_margin_pct"]:.1f}%</b><br>'
-                    f'    • Est. Win Prob: <b>{sc["est_win_prob"]:.1f}%</b><br>'
-                    f'    • Exp. Profit: <b>€{sc["expected_profit_eur"]:,.0f}</b>'
-                    f'  </div>'
-                    f'  <div style="margin-top:9px;padding-top:7px;border-top:1px dashed #CBD5E1;font-size:10.5px;color:#475569;line-height:1.35;">{sc["tradeoff"]}</div>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
+        max_ev = max(float(s["expected_profit_eur"]) for s in agent_out["scenarios"])
+        min_ev = min(float(s["expected_profit_eur"]) for s in agent_out["scenarios"])
 
-            st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+        scen_cards = []
+        accent_list = [("#0891B2", "#ECFEFF", "#A5F3FC"), ("#314CA8", "#EEF2FF", "#C7D2FE"), ("#D97706", "#FFFBEB", "#FDE68A")]
+        for sc, (ac, tbg, tbd) in zip(agent_out["scenarios"], accent_list):
+            is_rec = sc["recommended"]
+            ev_lift = sc["expected_profit_eur"] - min_ev
+            ev_badge = (
+                f"🏆 Highest EV (+€{ev_lift:,.0f})"
+                if sc["expected_profit_eur"] == max_ev and ev_lift > 0
+                else (f"+€{ev_lift:,.0f} vs lowest EV" if ev_lift > 0 else "Sourcing-dependent")
+            )
+            m_bar_w = min(100, max(12, int(sc["gross_margin_pct"] * 2.3)))
+            w_bar_w = min(100, max(12, int(sc["est_win_prob"] * 1.4)))
+            e_bar_w = min(100, max(18, int((sc["expected_profit_eur"] / max(1.0, max_ev)) * 100)))
+            card_bg = "linear-gradient(180deg,#F0FDFA 0%,#FFFFFF 42%)" if is_rec else "#FFFFFF"
+            card_bd = f"2px solid {ac}" if is_rec else "1px solid #E2E8F0"
+            card_sh = "0 14px 28px -16px rgba(8,145,178,0.40)" if is_rec else "0 4px 14px -10px rgba(15,23,42,0.10)"
+            pill_bg = ac if is_rec else tbg
+            pill_fg = "#FFFFFF" if is_rec else ac
+
+            scen_cards.append(
+                f'<div style="background:{card_bg};border:{card_bd};border-radius:16px;padding:16px 18px;'
+                f'display:flex;flex-direction:column;box-shadow:{card_sh};">'
+                f'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;">'
+                f'<span style="font-size:9.8px;font-weight:800;letter-spacing:0.5px;padding:3px 9px;border-radius:999px;background:{pill_bg};color:{pill_fg};">{"★ " if is_rec else ""}{sc["badge"]}</span>'
+                f'<span style="font-size:10px;font-weight:700;color:{ac};background:{tbg};border:1px solid {tbd};padding:2.5px 8px;border-radius:999px;">{ev_badge}</span>'
+                f'</div>'
+                f'<div style="font-size:15px;font-weight:800;color:#0F172A;">{sc["name"]}</div>'
+                f'<div style="display:flex;align-items:baseline;gap:10px;margin:8px 0 12px 0;">'
+                f'<span style="font-family:\'JetBrains Mono\',monospace;font-size:26px;font-weight:700;color:{ac};letter-spacing:-0.8px;">€{sc["unit_price"]:,.0f}</span>'
+                f'<span style="font-size:11px;font-weight:600;color:#64748B;">/ unit · Total €{sc["total_quote"]:,.0f}</span>'
+                f'</div>'
+                f'<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">'
+                f'<div><div style="display:flex;justify-content:space-between;font-size:11.2px;margin-bottom:3px;"><span style="color:#475569;font-weight:600;">Gross Margin</span><b style="color:#0F172A;font-family:\'JetBrains Mono\',monospace;">{sc["gross_margin_pct"]:.1f}%</b></div>'
+                f'<div style="height:6px;border-radius:999px;background:#E2E8F0;overflow:hidden;"><div style="width:{m_bar_w}%;height:100%;background:#10B981;border-radius:999px;"></div></div></div>'
+                f'<div><div style="display:flex;justify-content:space-between;font-size:11.2px;margin-bottom:3px;"><span style="color:#475569;font-weight:600;">Est. Win Probability</span><b style="color:#0F172A;font-family:\'JetBrains Mono\',monospace;">{sc["est_win_prob"]:.1f}%</b></div>'
+                f'<div style="height:6px;border-radius:999px;background:#E2E8F0;overflow:hidden;"><div style="width:{w_bar_w}%;height:100%;background:#0891B2;border-radius:999px;"></div></div></div>'
+                f'<div><div style="display:flex;justify-content:space-between;font-size:11.2px;margin-bottom:3px;"><span style="color:#475569;font-weight:600;">Expected Gross Profit</span><b style="color:{ac};font-family:\'JetBrains Mono\',monospace;">€{sc["expected_profit_eur"]:,.0f}</b></div>'
+                f'<div style="height:6px;border-radius:999px;background:#E2E8F0;overflow:hidden;"><div style="width:{e_bar_w}%;height:100%;background:{ac};border-radius:999px;"></div></div></div>'
+                f'</div>'
+                f'<div style="margin-top:auto;padding-top:9px;border-top:1px dashed #CBD5E1;font-size:11.2px;color:#475569;line-height:1.42;">{sc["tradeoff"]}</div>'
+                f'</div>'
+            )
+
+        st.markdown(
+            f'<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:14px;">{"".join(scen_cards)}</div>',
+            unsafe_allow_html=True,
+        )
+
+        # Interactive Human Decision Selector
+        st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+        dec_c1, dec_c2 = st.columns([3.0, 1.4], gap="medium")
+        scen_labels = [f"{s['name']} (€{s['unit_price']:,.0f}/unit · {s['gross_margin_pct']:.1f}% margin)" for s in agent_out["scenarios"]]
+        with dec_c1:
+            chosen_scen_lbl = st.radio(
+                "Specialist Decision — Select Strategy to Lock into Commercial Brief:",
+                scen_labels,
+                horizontal=True,
+                key=f"agent_decision_{sm['rfq_id']}",
+            )
+        chosen_sc = agent_out["scenarios"][scen_labels.index(chosen_scen_lbl)]
+        with dec_c2:
+            st.markdown("<div style='height:18px;'></div>", unsafe_allow_html=True)
+            signed_off = st.toggle("🔓 Specialist Human Sign-Off", value=False, key=f"signoff_{sm['rfq_id']}")
+
+        if signed_off:
+            st.success(
+                f"✅ **APPROVED FOR STAGING:** `{chosen_sc['name']}` locked at **€{chosen_sc['unit_price']:,.0f}/unit** "
+                f"({chosen_sc['gross_margin_pct']:.1f}% margin · Exp. Profit €{chosen_sc['expected_profit_eur']:,.0f}). Ready for SAP/Salesforce sync."
+            )
+        else:
             st.markdown(
                 '<div class="guard-banner">'
-                '<b>🔒 HUMAN-IN-THE-LOOP CONTROL GATE ACTIVE:</b> Drafts below are generated in read-only advisory mode. '
-                'GQS Specialist &amp; Proposal Manager review is mandatory before sending external emails or syncing prices to SAP/Salesforce.'
+                '<b>🔒 HUMAN-IN-THE-LOOP CONTROL GATE ACTIVE:</b> Advisory mode only — toggle <b>Specialist Human Sign-Off</b> above '
+                'after reviewing drafts below before releasing externally or updating SAP/Salesforce.'
                 '</div>',
                 unsafe_allow_html=True,
             )
-            st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
 
-            art_t1, art_t2 = st.tabs(["✉️ Auto-Drafted Supplier Pushback Email", "📋 Internal Commercial Approval Brief"])
+    # ── ZONE 3 (CLEAN 7.2 / 4.8 SPLIT): DRAFT STUDIO + AI GOVERNANCE SHIELD ──
+    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+    dr_col, gd_col = st.columns([7.2, 4.8], gap="medium")
+
+    with dr_col:
+        with st.container(border=True):
+            art_t1, art_t2 = st.tabs(["✉️ Supplier Pushback Email", "📋 Commercial Approval Brief"])
             with art_t1:
+                st.markdown(
+                    f'<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:9px 13px;margin-bottom:8px;font-size:11.5px;color:#334155;">'
+                    f'<div><b>To:</b> {sm["supplier"]} Commercial Desk &nbsp;·&nbsp; <b>Hub:</b> {sm["hub"]}</div>'
+                    f'<div style="margin-top:2px;"><b>Subject:</b> Commercial Cost Review — {sm["rfq_id"]} | {sm["equipment"]} ({sm["qty"]} units)</div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
                 st.text_area(
-                    "Editable Supplier Negotiation Draft (Ready for Sourcing / GQS Review)",
+                    "Editable Email Body",
                     value=agent_out["supplier_email"],
-                    height=225,
+                    height=220,
+                    label_visibility="collapsed",
                     key=f"email_draft_{sm['rfq_id']}",
                 )
             with art_t2:
+                dynamic_brief = (
+                    agent_out["commercial_brief"]
+                    + f"\n\nSPECIALIST SELECTED STRATEGY: {chosen_sc['name']} @ EUR {chosen_sc['unit_price']:,.0f}/unit "
+                    + f"({chosen_sc['gross_margin_pct']:.1f}% margin)\n"
+                    + f"SIGN-OFF STATUS: {'APPROVED BY SPECIALIST' if signed_off else 'PENDING HUMAN APPROVAL'}"
+                )
                 st.text_area(
                     "Proposal Manager Decision Brief",
-                    value=agent_out["commercial_brief"],
-                    height=200,
-                    key=f"brief_draft_{sm['rfq_id']}",
+                    value=dynamic_brief,
+                    height=210,
+                    label_visibility="collapsed",
+                    key=f"brief_draft_{sm['rfq_id']}_{chosen_sc['id']}_{signed_off}",
                 )
                 st.download_button(
                     label="⬇ Download Commercial Decision Brief (.txt)",
-                    data=agent_out["commercial_brief"].encode("utf-8"),
+                    data=dynamic_brief.encode("utf-8"),
                     file_name=f"GQS_AI_Decision_Brief_{sm['rfq_id']}.txt",
                     mime="text/plain",
+                    type="primary",
                 )
+
+    with gd_col:
+        with st.container(border=True):
+            st.markdown(
+                """
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+<span style="font-size:14.5px;font-weight:800;color:#0F172A;">🛡️ Enterprise AI Governance Shield</span>
+<span style="font-size:9.8px;font-weight:800;color:#314CA8;background:#EEF2FF;border:1px solid #C7D2FE;padding:3px 9px;border-radius:999px;">IT &amp; AI COMPLIANT</span>
+</div>
+""",
+                unsafe_allow_html=True,
+            )
+            gd_cards = []
+            for gd in agent_out["guardrails"]:
+                is_trig = gd["status"] == "TRIGGERED" and not signed_off
+                g_fg = "#B45309" if is_trig else "#047857"
+                g_bg = "#FFFBEB" if is_trig else "#ECFDF5"
+                g_bd = "#FDE68A" if is_trig else "#A7F3D0"
+                g_lbl = "APPROVED" if (gd["status"] == "TRIGGERED" and signed_off) else gd["status"]
+                g_ico = "⚠️" if is_trig else "✓"
+                gd_cards.append(
+                    f'<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-left:3.5px solid {g_fg};'
+                    f'border-radius:11px;padding:10px 12px;margin-bottom:8px;">'
+                    f'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">'
+                    f'<b style="font-size:12.2px;color:#0F172A;">{g_ico} {gd["policy"]}</b>'
+                    f'<span style="font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:{g_bg};color:{g_fg};border:1px solid {g_bd};white-space:nowrap;">{g_lbl}</span>'
+                    f'</div>'
+                    f'<div style="font-size:11.2px;color:#475569;margin-top:3px;line-height:1.38;">{gd["detail"]}</div>'
+                    f'</div>'
+                )
+            st.markdown("".join(gd_cards), unsafe_allow_html=True)
 
 # ==============================================================================
 # TAB 5: GOVERNANCE, AI PRIORITIZATION MATRIX & GLOBAL HUB ADOPTION
