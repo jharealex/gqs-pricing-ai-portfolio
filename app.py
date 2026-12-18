@@ -682,13 +682,59 @@ components.html(
 
 guide_col, reset_col = st.columns([5.6, 1.4], gap="small")
 with guide_col:
-    with st.expander("🧭 90-Second Reviewer Guide — How Each Tab Maps to the Data & AI Enablement Specialist Role", expanded=False):
-        g_c1, g_c2, g_c3, g_c4, g_c5 = st.columns(5, gap="small")
-        g_c1.markdown("**1. Architecture**\nHover the live SVG data flow from SAP/CRM/PDFs into ETO SharePoint & BI.")
-        g_c2.markdown("**2. Control Tower**\nTest the sidebar **Cost Shock** slider, inspect Win/Loss trends & export a live **4-slide PPTX**.")
-        g_c3.markdown("**3. PDF Parser Gate**\nParse 4 real multi-hub PDFs via `pdfplumber`, approve exceptions & export **Audit Excel**.")
-        g_c4.markdown("**4. AI Triage Agent**\nRun the zero-API-key **AI Copilot** to watch tool traces, EV pricing scenarios & guardrails.")
-        g_c5.markdown("**5. Governance & Adoption**\nTest the **ETO SharePoint** regex validator & inspect 4-Hub adoption & 90-day rollout.")
+    with st.expander("🧭 90-Second Executive Tour — How Each Tab Maps to the Data & AI Enablement Role", expanded=False):
+        st.markdown(
+            """
+<style>
+.tour-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:10px; padding:4px 0 2px 0; }
+.tour-step {
+  background:linear-gradient(180deg, var(--tint) 0%, #FFFFFF 45%);
+  border:1px solid var(--bd); border-top:3px solid var(--ac);
+  border-radius:12px; padding:11px 12px; display:flex; flex-direction:column; gap:6px;
+  transition:transform 0.16s ease, box-shadow 0.16s ease;
+}
+.tour-step:hover { transform:translateY(-2px); box-shadow:0 10px 20px -14px rgba(15,23,42,0.22); }
+.tour-top { display:flex; justify-content:space-between; align-items:center; }
+.tour-num {
+  font-family:'JetBrains Mono', monospace; font-size:10px; font-weight:800;
+  color:#FFFFFF; background:var(--ac); padding:2px 7px; border-radius:6px;
+}
+.tour-tab { font-size:9.5px; font-weight:800; color:var(--ac); letter-spacing:0.4px; }
+.tour-title { font-size:12.8px; font-weight:800; color:#0F172A; line-height:1.2; }
+.tour-desc { font-size:11.3px; color:#475569; line-height:1.4; }
+.tour-desc b { color:#0F172A; }
+</style>
+
+<div class="tour-grid">
+  <div class="tour-step" style="--ac:#314CA8; --tint:#F5F7FF; --bd:#C7D2FE;">
+    <div class="tour-top"><span class="tour-num">01</span><span class="tour-tab">TAB 1 · LINEAGE</span></div>
+    <div class="tour-title">Architecture</div>
+    <div class="tour-desc">Hover the live <b>SVG pipeline</b> tracing SAP, CRM &amp; PDFs into SharePoint &amp; BI.</div>
+  </div>
+  <div class="tour-step" style="--ac:#0891B2; --tint:#F0FDFA; --bd:#A5F3FC;">
+    <div class="tour-top"><span class="tour-num">02</span><span class="tour-tab">TAB 2 · LIVE BI</span></div>
+    <div class="tour-title">Control Tower</div>
+    <div class="tour-desc">Click any <b>Bar or Status pill</b> to Power BI cross-filter, test sliders &amp; export <b>PPTX</b>.</div>
+  </div>
+  <div class="tour-step" style="--ac:#059669; --tint:#ECFDF5; --bd:#A7F3D0;">
+    <div class="tour-top"><span class="tour-num">03</span><span class="tour-tab">TAB 3 · PARSER</span></div>
+    <div class="tour-title">PDF Control Gate</div>
+    <div class="tour-desc">Extract 4 multi-hub PDFs live via <b>pdfplumber</b>, approve exceptions &amp; export <b>Excel</b>.</div>
+  </div>
+  <div class="tour-step" style="--ac:#D97706; --tint:#FFFBEB; --bd:#FDE68A;">
+    <div class="tour-top"><span class="tour-num">04</span><span class="tour-tab">TAB 4 · COPILOT</span></div>
+    <div class="tour-title">AI Triage Agent</div>
+    <div class="tour-desc">Inspect 4-step <b>tool traces</b>, compare EV pricing &amp; toggle <b>Human Sign-Off</b>.</div>
+  </div>
+  <div class="tour-step" style="--ac:#6D54CE; --tint:#F5F3FF; --bd:#DDD6FE;">
+    <div class="tour-top"><span class="tour-num">05</span><span class="tour-tab">TAB 5 · SCALE</span></div>
+    <div class="tour-title">Governance &amp; Adoption</div>
+    <div class="tour-desc">Test the <b>SharePoint regex</b> tagger &amp; view 4-Hub adoption + <b>90-Day plan</b>.</div>
+  </div>
+</div>
+""",
+            unsafe_allow_html=True,
+        )
 with reset_col:
     clear_lbl = f"↺ Clear Filters ({active_filter_cnt})" if active_filter_cnt > 0 else "↺ Clear All Filters"
     st.button(
