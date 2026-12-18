@@ -701,36 +701,47 @@ def build_excellence_radar(
     return fig
 
 
-def build_ai_priority_matrix(use_cases_df: pd.DataFrame, height: int = 395) -> go.Figure:
+def build_ai_priority_matrix(use_cases_df: pd.DataFrame, height: int = 400) -> go.Figure:
     """Business Value vs. Implementation Effort matrix sized by Data Readiness & colored by Risk."""
     fig = go.Figure()
-    fig.add_shape(type="rect", x0=0, x1=5.0, y0=5.5, y1=10.5, fillcolor="rgba(16, 185, 129, 0.07)", line_width=0, layer="below")
-    fig.add_shape(type="rect", x0=5.0, x1=10.5, y0=5.5, y1=10.5, fillcolor="rgba(6, 182, 212, 0.05)", line_width=0, layer="below")
+    fig.add_shape(type="rect", x0=0, x1=5.0, y0=5.5, y1=11.1, fillcolor="rgba(16, 185, 129, 0.07)", line_width=0, layer="below")
+    fig.add_shape(type="rect", x0=5.0, x1=10.5, y0=5.5, y1=11.1, fillcolor="rgba(6, 182, 212, 0.05)", line_width=0, layer="below")
     fig.add_vline(x=5.0, line_dash="dot", line_color="#CBD5E1")
     fig.add_hline(y=5.5, line_dash="dot", line_color="#CBD5E1")
 
     fig.add_annotation(
-        x=0.3, y=10.2, xanchor="left",
-        text="<b>PHASE 1 · QUICK WINS (HIGH VALUE / LOW EFFORT)</b>",
-        showarrow=False, font=dict(size=9.5, color="#047857"),
+        x=0.25, y=10.72, xanchor="left",
+        text="<b>⚡ PHASE 1 · QUICK WINS (HIGH VALUE / LOW EFFORT)</b>",
+        showarrow=False, font=dict(size=10, color="#047857"),
+        bgcolor="rgba(236, 253, 245, 0.9)", borderpad=4,
     )
     fig.add_annotation(
-        x=10.2, y=10.2, xanchor="right",
-        text="<b>PHASE 2 · STRATEGIC AI AGENTS</b>",
-        showarrow=False, font=dict(size=9.5, color=PALETTE["cyan_dark"]),
+        x=10.25, y=10.72, xanchor="right",
+        text="<b>🎯 PHASE 2 · STRATEGIC AI AGENTS</b>",
+        showarrow=False, font=dict(size=10, color=PALETTE["cyan_dark"]),
+        bgcolor="rgba(236, 254, 255, 0.9)", borderpad=4,
     )
 
     risk_col = {"Low": PALETTE["emerald"], "Medium": PALETTE["copper"], "High": PALETTE["coral"]}
+    pos_map = {
+        "PDF Quote Parser": "top center",
+        "Repeat Price Lookup": "middle right",
+        "SharePoint Tagger": "bottom center",
+        "AI Triage Copilot": "top center",
+        "Win-Prob Optimizer": "top center",
+    }
+    text_positions = [pos_map.get(n, "top center") for n in use_cases_df["Short_Name"]]
+
     fig.add_trace(
         go.Scatter(
             x=use_cases_df["Effort_Score"].tolist(),
             y=use_cases_df["Value_Score"].tolist(),
             mode="markers+text",
             text=[f"<b>{n}</b>" for n in use_cases_df["Short_Name"]],
-            textposition="top center",
-            textfont=dict(size=10.5, color=PALETTE["ink"]),
+            textposition=text_positions,
+            textfont=dict(size=11, color=PALETTE["ink"]),
             marker=dict(
-                size=[float(r) * 3.8 for r in use_cases_df["Data_Readiness"]],
+                size=[float(r) * 3.9 for r in use_cases_df["Data_Readiness"]],
                 color=[risk_col.get(rk, PALETTE["cyan_deep"]) for rk in use_cases_df["Risk_Level"]],
                 opacity=0.88,
                 line=dict(color="#FFFFFF", width=2.2),
@@ -746,12 +757,11 @@ def build_ai_priority_matrix(use_cases_df: pd.DataFrame, height: int = 395) -> g
         )
     )
     fig.update_layout(
-        **_base_layout(height=height, margin=dict(l=46, r=24, t=24, b=42)),
+        **_base_layout(height=height, margin=dict(l=48, r=28, t=22, b=42)),
         xaxis=dict(title="Implementation Effort (1 = Weeks, 10 = Multi-Quarter)", range=[0, 10.6], showgrid=True, gridcolor=PALETTE["grid"]),
-        yaxis=dict(title="Commercial Value Impact (1–10)", range=[2, 10.8], showgrid=True, gridcolor=PALETTE["grid"]),
+        yaxis=dict(title="Commercial Value Impact (1–10)", range=[4.0, 11.3], showgrid=True, gridcolor=PALETTE["grid"]),
     )
     return fig
-
 
 def build_adoption_progress_chart(quarterly_df: pd.DataFrame, height: int = 365) -> go.Figure:
     """
