@@ -291,6 +291,16 @@ def build_pipeline_status_badge_html(
         center_frac_txt = f"{won_tot:,} / {decided_tot:,} Closed"
         center_sub_txt = f"Win Rate (Excl. {quoted + in_rev} Open)"
 
+    # Dynamic Card Aura Theme (morphs card background, border & glow to match clicked status!)
+    card_themes = {
+        "Won": ("#ECFDF7", "#F7FEFB", "#A7F3D0", "#10B981", "rgba(16, 185, 129, 0.25)", "rgba(16, 185, 129, 0.09)"),
+        "Quoted - Open": ("#ECFEFF", "#F5FEFF", "#A5F3FC", "#0891B2", "rgba(8, 145, 178, 0.25)", "rgba(8, 145, 178, 0.09)"),
+        "In Review": ("#FEFCE8", "#FEFDF4", "#FDE047", "#CA8A04", "rgba(202, 138, 4, 0.22)", "rgba(202, 138, 4, 0.09)"),
+        "Lost - Price": ("#FFF1F2", "#FFF8F9", "#FECDD3", "#E11D48", "rgba(225, 29, 72, 0.22)", "rgba(225, 29, 72, 0.08)"),
+        "Lost - Lead Time": ("#FFFBEB", "#FFFDF5", "#FDE68A", "#D97706", "rgba(217, 119, 6, 0.22)", "rgba(217, 119, 6, 0.09)"),
+    }
+    c_bg1, c_bg2, c_bd, c_top, c_sh, row_tint = card_themes.get(active_bucket, card_themes["Won"])
+
     # Map clicked pill status -> its parent donut group for Power BI cross-highlighting
     bucket_to_group = {
         "Won": "Won",
@@ -403,9 +413,9 @@ def build_pipeline_status_badge_html(
     transition: opacity 0.2s ease;
   }}
   .bar-row-lead {{
-    background: rgba(16, 185, 129, 0.08);
-    border: 1.6px solid var(--hl, #10B981);
-    box-shadow: 0 4px 12px -6px rgba(16, 185, 129, 0.32);
+    background: {row_tint};
+    border: 1.6px solid var(--hl, {c_top});
+    box-shadow: 0 4px 12px -6px {c_sh};
   }}
   .bar-row-dim {{ opacity: 0.38; }}
   .bar-head {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11.8px; }}
@@ -559,12 +569,12 @@ def build_pipeline_status_badge_html(
     overflow: hidden;
   }}
   .badge-card {{
-    background: linear-gradient(180deg, #ECFDF7 0%, #F7FEFB 46%, #FFFFFF 100%);
-    border: 1.4px solid #A7F3D0;
-    border-top: 3.5px solid #10B981;
+    background: linear-gradient(180deg, {c_bg1} 0%, {c_bg2} 46%, #FFFFFF 100%);
+    border: 1.4px solid {c_bd};
+    border-top: 3.5px solid {c_top};
     border-radius: 18px;
-    padding: 16px 18px 15px 18px;
-    box-shadow: 0 8px 24px -14px rgba(16, 185, 129, 0.28);
+    padding: 16px 20px 16px 20px;
+    box-shadow: 0 8px 24px -14px {c_sh};
   }}
   .card-title {{
     font-size: 16.5px;
