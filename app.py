@@ -136,15 +136,22 @@ st.markdown(
         flex-wrap: wrap;
     }
     .stTabs [data-baseweb="tab"] {
-        height: 40px;
-        padding: 0 16px;
+        height: 38px;
+        padding: 0 16px !important;
         border-radius: 10px !important;
         font-weight: 700 !important;
-        font-size: 13px !important;
+        font-size: 12.8px !important;
         color: #475569 !important;
         background: transparent !important;
         border: none !important;
+        white-space: nowrap !important;
         transition: all 0.18s ease;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] .stTabs [data-baseweb="tab-list"] {
+        background: #F8FAFC !important;
+        border: 1px solid #E2E8F0 !important;
+        box-shadow: none !important;
+        margin-bottom: 10px !important;
     }
     .stTabs [data-baseweb="tab"]:hover {
         background: #F1F5F9 !important;
@@ -741,60 +748,58 @@ with tab_tower:
 
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-        # Clean 2-Column Executive Centerpiece: Radial Pipeline Status Badge + Active Analytics Cockpit
+        # 1. Full-Width Analytics Cockpit (Zero Squeezed Labels)
         st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-        col_badge, col_main = st.columns([4.4, 7.6], gap="medium")
+        with st.container(border=True):
+            v_t1, v_t2, v_t3, v_t4, v_t5 = st.tabs([
+                "📈 Margin & Outcome Cockpit",
+                "🏆 Win/Loss Trend",
+                "⏱️ AI Turnaround Runway",
+                "🔥 Supplier Cost Pareto",
+                "🎯 Excellence Radar",
+            ])
+            with v_t1:
+                st.plotly_chart(
+                    build_margin_sla_cockpit(fdf, target_margin=float(target_margin_floor), height=485),
+                    use_container_width=True,
+                )
+            with v_t2:
+                st.plotly_chart(build_win_loss_trend(fdf, height=430), use_container_width=True)
+            with v_t3:
+                st.plotly_chart(
+                    build_turnaround_runway(fdf, ai_reduction_pct=float(ai_tat_reduction), height=420),
+                    use_container_width=True,
+                )
+            with v_t4:
+                st.plotly_chart(build_cost_variance_pareto(fdf, height=420), use_container_width=True)
+            with v_t5:
+                win_index = round(min(100.0, (win_rate / 50.0) * 100.0), 1)
+                pillars = {
+                    "Cost Accuracy": round(cost_acc_pct, 1),
+                    "On-Time SLA": round(sla_pct, 1),
+                    "Win Rate Index": win_index,
+                    "Data Completeness": round(data_comp_pct, 1),
+                }
+                targets = {
+                    "Cost Accuracy": 90.0,
+                    "On-Time SLA": 85.0,
+                    "Win Rate Index": 80.0,
+                    "Data Completeness": 95.0,
+                }
+                radar_notes = {
+                    "Cost Accuracy": f"Cost Accuracy: {cost_acc_pct:.1f}% within ±8% SAP baseline (Target: 90%)",
+                    "On-Time SLA": f"On-Time SLA: {sla_pct:.1f}% quoted within ≤5.0 days (Target: 85%)",
+                    "Win Rate Index": f"Actual Win Rate: {win_rate:.1f}% ({win_index:.0f}% of 50% stretch goal)",
+                    "Data Completeness": f"Data Completeness: {data_comp_pct:.1f}% clean records (Target: 95%)",
+                }
+                st.plotly_chart(
+                    build_excellence_radar(pillars, targets, notes=radar_notes, height=410),
+                    use_container_width=True,
+                )
 
-        with col_badge:
-            components.html(build_pipeline_status_badge_html(fdf), height=475, scrolling=False)
-
-        with col_main:
-            with st.container(border=True):
-                v_t1, v_t2, v_t3, v_t4, v_t5 = st.tabs([
-                    "📈 Margin Cockpit",
-                    "🏆 Win/Loss Trend",
-                    "⏱️ AI Turnaround",
-                    "🔥 Supplier Pareto",
-                    "🎯 Excellence Radar",
-                ])
-                with v_t1:
-                    st.plotly_chart(
-                        build_margin_sla_cockpit(fdf, target_margin=float(target_margin_floor), height=405),
-                        use_container_width=True,
-                    )
-                with v_t2:
-                    st.plotly_chart(build_win_loss_trend(fdf, height=405), use_container_width=True)
-                with v_t3:
-                    st.plotly_chart(
-                        build_turnaround_runway(fdf, ai_reduction_pct=float(ai_tat_reduction), height=405),
-                        use_container_width=True,
-                    )
-                with v_t4:
-                    st.plotly_chart(build_cost_variance_pareto(fdf, height=405), use_container_width=True)
-                with v_t5:
-                    win_index = round(min(100.0, (win_rate / 50.0) * 100.0), 1)
-                    pillars = {
-                        "Cost Accuracy": round(cost_acc_pct, 1),
-                        "On-Time SLA": round(sla_pct, 1),
-                        "Win Rate Index": win_index,
-                        "Data Completeness": round(data_comp_pct, 1),
-                    }
-                    targets = {
-                        "Cost Accuracy": 90.0,
-                        "On-Time SLA": 85.0,
-                        "Win Rate Index": 80.0,
-                        "Data Completeness": 95.0,
-                    }
-                    radar_notes = {
-                        "Cost Accuracy": f"Cost Accuracy: {cost_acc_pct:.1f}% within ±8% SAP baseline (Target: 90%)",
-                        "On-Time SLA": f"On-Time SLA: {sla_pct:.1f}% quoted within ≤5.0 days (Target: 85%)",
-                        "Win Rate Index": f"Actual Win Rate: {win_rate:.1f}% ({win_index:.0f}% of 50% stretch goal)",
-                        "Data Completeness": f"Data Completeness: {data_comp_pct:.1f}% clean records (Target: 95%)",
-                    }
-                    st.plotly_chart(
-                        build_excellence_radar(pillars, targets, notes=radar_notes, height=405),
-                        use_container_width=True,
-                    )
+        # 2. Full-Width Radial Pipeline Status Badge (Directly Below Cockpit)
+        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+        components.html(build_pipeline_status_badge_html(fdf), height=472, scrolling=False)
 
         # Clean Tabbed Executive Heatmap Tables (Zero Clutter!)
         st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
