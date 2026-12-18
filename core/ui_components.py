@@ -288,8 +288,8 @@ def build_pipeline_status_badge_html(
         center_col = "#059669" if win_rate >= 45 else ("#0891B2" if win_rate >= 36 else "#E11D48")
         pill_bg, pill_bd, pill_fg = "#ECFDF5", "#6EE7B7", "#047857"
         center_pct_txt = f"{win_rate}%"
-        center_frac_txt = f"{won_tot:,} / {decided_tot:,} Won"
-        center_sub_txt = "Decided Win Rate"
+        center_frac_txt = f"{won_tot:,} / {decided_tot:,} Closed"
+        center_sub_txt = f"Win Rate (Excl. {quoted + in_rev} Open)"
 
     # Map clicked pill status -> its parent donut group for Power BI cross-highlighting
     bucket_to_group = {
