@@ -1258,7 +1258,6 @@ with tab_gov:
                     f'{meta_chips}</div>',
                     unsafe_allow_html=True,
                 )
-                st.json(parsed_meta)
             else:
                 st.error("❌ Non-Compliant Filename — Blocked from Master BI Ingestion")
                 for m in msgs:
