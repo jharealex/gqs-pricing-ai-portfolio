@@ -624,40 +624,124 @@ with tab_overview:
     st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
     components.html(build_gqs_architecture_html(), height=465, scrolling=False)
 
-    st.markdown("#### 🎯 Role-to-Capability Proof Map (Global Pricing, Proposals & Quotation Support)")
-    m1, m2, m3, m4 = st.columns(4, gap="small")
-    with m1:
-        with st.container(border=True):
-            st.markdown("**1. Trusted Commercial BI**")
-            st.caption("Margins · Turnaround SLA · Win/Loss")
-            st.write(
-                "Unifies SAP costing, Salesforce RFQs, and supplier variance into a Soft-Glass Cockpit, "
-                "Win/Loss diagnostics, repeat-part lookup, and a dynamic **1-click 4-slide PPTX export**."
-            )
-    with m2:
-        with st.container(border=True):
-            st.markdown("**2. Automated PDF Control Gate**")
-            st.caption("pdfplumber · SAP Baseline · Audit Excel")
-            st.write(
-                "Eliminates manual vendor quote re-keying across 4 hubs. Automatically blocks cost spikes "
-                "(`>=+8%`) and margin breaches (`<24%`) behind a **Human-in-the-Loop Approval Gate**."
-            )
-    with m3:
-        with st.container(border=True):
-            st.markdown("**3. Governed AI Triage Agent**")
-            st.caption("Tool Trace · EV Pricing · Guardrails")
-            st.write(
-                "Runs deterministic SAP, Win/Loss & SharePoint tool calls to generate **Expected-Value "
-                "repricing scenarios** and supplier pushback emails—with zero autonomous ERP writes."
-            )
-    with m4:
-        with st.container(border=True):
-            st.markdown("**4. Standards & Hub Adoption**")
-            st.caption("ETO SharePoint · Training · 90-Day Plan")
-            st.write(
-                "Enforces strict **ETO SharePoint naming standards**, prioritizes AI use cases by value/risk, "
-                "and tracks real adoption & monthly hours saved across Espoo, York, Sorocaba & Vadodara."
-            )
+    st.markdown(
+        """
+<style>
+.cap-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin: 14px 0 12px 0; }
+.cap-title { font-size:17px; font-weight:800; color:#0F172A; letter-spacing:-0.3px; }
+.cap-sub-pill { font-size:11px; font-weight:700; color:#314CA8; background:#EEF2FF; border:1px solid #C7D2FE; padding:4px 11px; border-radius:999px; }
+.cap-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:14px; align-items:stretch; }
+.cap-card {
+  background:#FFFFFF; border:1px solid #E2E8F0; border-top:3.5px solid var(--accent);
+  border-radius:16px; padding:16px 17px 15px 17px; display:flex; flex-direction:column;
+  box-shadow:0 2px 6px rgba(15,23,42,0.03), 0 10px 24px -16px rgba(15,23,42,0.14);
+  transition:transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.cap-card:hover { transform:translateY(-3px); box-shadow:0 16px 30px -16px rgba(15,23,42,0.22); border-color:var(--accent); }
+.cap-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:11px; }
+.cap-icon {
+  width:38px; height:38px; border-radius:11px; background:var(--tint); border:1px solid var(--bd);
+  display:flex; align-items:center; justify-content:center; font-size:18px;
+}
+.cap-tab {
+  font-family:'JetBrains Mono', monospace; font-size:10px; font-weight:700; letter-spacing:0.4px;
+  color:var(--accent); background:var(--tint); border:1px solid var(--bd);
+  padding:3px 9px; border-radius:999px;
+}
+.cap-name { font-size:15px; font-weight:800; color:#0F172A; letter-spacing:-0.25px; margin-bottom:3px; }
+.cap-kicker { font-size:11.3px; font-weight:600; color:#64748B; margin-bottom:11px; }
+.cap-list { list-style:none; padding:0; margin:0 0 14px 0; display:flex; flex-direction:column; gap:7px; }
+.cap-list li { font-size:12.2px; color:#334155; line-height:1.42; display:flex; align-items:flex-start; gap:7px; }
+.cap-chk { color:var(--accent); font-weight:800; font-size:12px; margin-top:1px; flex-shrink:0; }
+.cap-tags { margin-top:auto; padding-top:10px; border-top:1px dashed #E2E8F0; display:flex; flex-wrap:wrap; gap:5px; }
+.cap-tag { font-size:10.3px; font-weight:700; color:#475569; background:#F8FAFC; border:1px solid #E2E8F0; padding:2.5px 8px; border-radius:7px; }
+</style>
+
+<div class="cap-head">
+  <div class="cap-title">🎯 Role-to-Capability Proof Map — Global Pricing, Proposals &amp; Quotation Support</div>
+  <span class="cap-sub-pill">Aligned 1:1 with GQS Grinding Services JD</span>
+</div>
+
+<div class="cap-grid">
+  <div class="cap-card" style="--accent:#314CA8; --tint:#EEF2FF; --bd:#C7D2FE;">
+    <div class="cap-top">
+      <div class="cap-icon">📊</div>
+      <span class="cap-tab">TAB 2 · LIVE BI</span>
+    </div>
+    <div class="cap-name">Trusted Commercial BI</div>
+    <div class="cap-kicker">Pricing · Margins · Turnaround SLA · Win/Loss</div>
+    <ul class="cap-list">
+      <li><span class="cap-chk">✓</span><span>Synchronized <b>Pipeline &amp; Margin Variance Cockpit</b> reacting live to cost shocks.</span></li>
+      <li><span class="cap-chk">✓</span><span>Quarterly <b>Win/Loss &amp; 80/20 Supplier Pareto</b> plus color-coded Heatmap Lookups.</span></li>
+      <li><span class="cap-chk">✓</span><span>Dynamic <b>1-click 4-slide Executive PPTX</b> exported straight from live filters.</span></li>
+    </ul>
+    <div class="cap-tags">
+      <span class="cap-tag">Margin Cockpit</span>
+      <span class="cap-tag">Heatmap Tables</span>
+      <span class="cap-tag">4-Slide PPTX</span>
+    </div>
+  </div>
+
+  <div class="cap-card" style="--accent:#059669; --tint:#ECFDF5; --bd:#A7F3D0;">
+    <div class="cap-top">
+      <div class="cap-icon">📄</div>
+      <span class="cap-tab">TAB 3 · AUTOMATION</span>
+    </div>
+    <div class="cap-name">Automated PDF Control Gate</div>
+    <div class="cap-kicker">Zero Manual Re-Keying · SAP Baseline Audit</div>
+    <ul class="cap-list">
+      <li><span class="cap-chk">✓</span><span>Live <b>pdfplumber</b> extraction across multi-hub Grinding Services vendor PDFs.</span></li>
+      <li><span class="cap-chk">✓</span><span>Blocks <b>≥+8% cost spikes</b> &amp; <b>&lt;24% margin breaches</b> before ERP/CRM sync.</span></li>
+      <li><span class="cap-chk">✓</span><span>Interactive approval table exporting a styled <b>Audited Excel (.xlsx)</b> log.</span></li>
+    </ul>
+    <div class="cap-tags">
+      <span class="cap-tag">pdfplumber</span>
+      <span class="cap-tag">SAP Gate</span>
+      <span class="cap-tag">Audit Excel</span>
+    </div>
+  </div>
+
+  <div class="cap-card" style="--accent:#D97706; --tint:#FFFBEB; --bd:#FDE68A;">
+    <div class="cap-top">
+      <div class="cap-icon">✨</div>
+      <span class="cap-tab">TAB 4 · AI AGENT</span>
+    </div>
+    <div class="cap-name">Governed AI Triage Agent</div>
+    <div class="cap-kicker">Auditable Tool Calls · Human-in-the-Loop</div>
+    <ul class="cap-list">
+      <li><span class="cap-chk">✓</span><span>Executes transparent <b>SAP, Win/Loss &amp; SharePoint</b> diagnostic tool traces.</span></li>
+      <li><span class="cap-chk">✓</span><span>Computes 3 <b>Expected-Value repricing scenarios</b> balancing margin vs. win rate.</span></li>
+      <li><span class="cap-chk">✓</span><span>Drafts supplier counter-offer emails with <b>zero autonomous ERP writes</b>.</span></li>
+    </ul>
+    <div class="cap-tags">
+      <span class="cap-tag">Tool Trace</span>
+      <span class="cap-tag">EV Pricing</span>
+      <span class="cap-tag">Guardrails</span>
+    </div>
+  </div>
+
+  <div class="cap-card" style="--accent:#0891B2; --tint:#ECFEFF; --bd:#A5F3FC;">
+    <div class="cap-top">
+      <div class="cap-icon">🛡️</div>
+      <span class="cap-tab">TAB 5 · ADOPTION</span>
+    </div>
+    <div class="cap-name">ETO Standards &amp; Hub Adoption</div>
+    <div class="cap-kicker">SharePoint Governance · 4-Hub Enablement</div>
+    <ul class="cap-list">
+      <li><span class="cap-chk">✓</span><span>Live <b>ETO SharePoint naming validator</b> with auto-tagged metadata cards.</span></li>
+      <li><span class="cap-chk">✓</span><span>Scored <b>AI Priority Matrix</b> ranking value, effort, risk &amp; data readiness.</span></li>
+      <li><span class="cap-chk">✓</span><span>Tracks adoption &amp; <b>420 hrs/mo saved</b> across Espoo, York, Sorocaba &amp; Vadodara.</span></li>
+    </ul>
+    <div class="cap-tags">
+      <span class="cap-tag">SharePoint Std</span>
+      <span class="cap-tag">4 Global Hubs</span>
+      <span class="cap-tag">90-Day Plan</span>
+    </div>
+  </div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
 
 # ==============================================================================
 # TAB 2: GQS PRICING, MARGIN & WIN/LOSS CONTROL TOWER
