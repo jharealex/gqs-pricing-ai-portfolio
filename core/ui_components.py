@@ -271,10 +271,9 @@ def build_pipeline_status_badge_html(
     win_rate = round(won_tot / decided_tot * 100.0)
     center_col = "#059669" if win_rate >= 45 else ("#0891B2" if win_rate >= 36 else "#E11D48")
 
-    # Map clicked pill bucket -> its parent donut group for Power BI cross-highlighting
+    # Map clicked pill status -> its parent donut group for Power BI cross-highlighting
     bucket_to_group = {
-        "Won (Repeat)": "Won (Repeat + ETO)",
-        "Won (ETO)": "Won (Repeat + ETO)",
+        "Won": "Won",
         "Quoted - Open": "Open & In Review",
         "In Review": "Open & In Review",
         "Lost - Price": "Lost — Price",
@@ -283,7 +282,7 @@ def build_pipeline_status_badge_html(
     active_group = bucket_to_group.get(active_bucket, "")
 
     rows_spec = [
-        ("Won (Repeat + ETO)", won_tot, "#10B981", "#10B981"),
+        ("Won", won_tot, "#10B981", "#10B981"),
         ("Open & In Review", quoted + in_rev, "#06B6D4", "rgba(6, 182, 212, 0.62)"),
         ("Lost — Price", lost_pr, "#F43F5E", "rgba(244, 63, 94, 0.60)"),
         ("Lost — Lead Time", lost_lt, "#F59E0B", "rgba(245, 158, 11, 0.60)"),
