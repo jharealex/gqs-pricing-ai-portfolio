@@ -690,3 +690,37 @@ def style_adoption_heatmap(hub_df: pd.DataFrame):
         .map(lambda v: _heat_high_good(v, 80.0, 91.0, 95.0), subset=["BI Adopt", "SP Std"])
         .map(lambda v: _heat_volume_blue(v, 95.0, 125.0), subset=["Saved/Mo"])
     )
+
+    def style_ai_backlog_heatmap(use_cases_df: pd.DataFrame):
+    """Style the Controlled AI Backlog & Governance Gates as a crisp full-width heatmap."""
+    cols = ["Use_Case", "Target_Phase", "Value_Score", "Effort_Score", "Data_Readiness", "Risk_Level", "Control_Gate"]
+    disp = use_cases_df[cols].rename(columns={
+        "Use_Case": "AI Use Case",
+        "Target_Phase": "Target Phase",
+        "Value_Score": "Value",
+        "Effort_Score": "Effort",
+        "Data_Readiness": "Readiness",
+        "Risk_Level": "Risk",
+        "Control_Gate": "Human-in-the-Loop Control Gate",
+    }).copy()
+
+    def _risk_pill(val: str) -> str:
+        s = str(val).strip().lower()
+        if s == "low":
+            return "background-color: #D1FAE5; color: #065F46; font-weight: 700;"
+        if s == "medium":
+            return "background-color: #FEF3C7; color: #92400E; font-weight: 700;"
+        return "background-color: #FFE4E6; color: #9F1239; font-weight: 700;"
+
+    return (
+        disp.style
+        .format({
+            "Value": "{:.1f} / 10",
+            "Effort": "{:.1f} / 10",
+            "Readiness": "{:.1f} / 10",
+        })
+        .map(lambda v: _heat_high_good(v, 7.0, 8.2, 9.0), subset=["Value"])
+        .map(lambda v: _heat_low_good(v, 3.0, 5.0, 7.0), subset=["Effort"])
+        .map(lambda v: _heat_high_good(v, 6.0, 7.5, 8.8), subset=["Readiness"])
+        .map(_risk_pill, subset=["Risk"])
+    )
