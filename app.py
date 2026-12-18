@@ -3,27 +3,32 @@ Alexander Cardenas — Commercial Supply Chain, Data & AI Enablement Portfolio.
 
 100% Synthetic Commercial Demo built with Python, Streamlit, Plotly, pdfplumber,
 openpyxl, ReportLab, and python-pptx to demonstrate:
-  - GQS Commercial Pricing, Margin & Turnaround SLA Control Tower
+  - End-to-End GQS Architecture & Global Hub Data Foundation (Espoo, York, Sorocaba, Vadodara)
+  - GQS Commercial Pricing, Margin, Win/Loss & Turnaround SLA Control Tower
   - Automated Supplier Quote PDF Extraction & Human-in-the-Loop Control Gate
-  - AI Use-Case Prioritization & ETO SharePoint Data Governance
-  - 1-Click Executive PowerPoint (.pptx) & Audited Excel (.xlsx) Exports
+  - Controlled GQS AI Quote & Margin Triage Copilot Agent (Live Tool Trace + EV Repricing)
+  - AI Use-Case Prioritization, ETO SharePoint Standards & Global Hub Adoption Telemetry
 """
 from __future__ import annotations
 
 import datetime as dt
-import io
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+from core.ai_agent import run_gqs_triage_agent
 from core.governance_roadmap import build_gqs_architecture_html, validate_eto_filename
 from core.gqs_charts import (
+    build_adoption_progress_chart,
     build_ai_priority_matrix,
     build_cost_variance_pareto,
     build_excellence_radar,
     build_margin_sla_cockpit,
+    build_sparkline_svg,
     build_turnaround_runway,
+    build_win_loss_trend,
 )
 from core.pptx_exporter import generate_gqs_executive_pptx
 from core.rfq_engine import (
@@ -32,6 +37,7 @@ from core.rfq_engine import (
     reconcile_quotes_with_sap,
 )
 from core.synthetic_data import (
+    generate_adoption_telemetry,
     generate_gqs_quotations,
     generate_master_pricing_reference,
     generate_sample_supplier_quote_pdfs,
@@ -39,68 +45,319 @@ from core.synthetic_data import (
 
 
 st.set_page_config(
-    page_title="Alexander Cardenas · Data & AI Enablement Portfolio",
+    page_title="Alexander Cardenas · GQS Data & AI Enablement Hub",
     page_icon="⚡",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
 # ------------------------------------------------------------------------------
-# Executive Light Bento CSS
+# Nordic Industrial Precision · Bento 2.0 Design System CSS
 # ------------------------------------------------------------------------------
 st.markdown(
     """
     <style>
-    .stApp { background: linear-gradient(180deg, #F1F5F9 0%, #F8FAFC 100%); color: #0F172A; }
-    .block-container { padding-top: 1.2rem !important; padding-bottom: 2.2rem !important; }
-    .hero-card {
-        background: radial-gradient(circle at 90% 15%, rgba(94, 174, 235, 0.30) 0%, transparent 45%),
-                    linear-gradient(128deg, #0F172A 0%, #1E293B 45%, #155E75 82%, #0891B2 100%);
-        border-radius: 18px;
-        padding: 22px 28px;
-        color: #FFFFFF;
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    html, body, [class*="css"], .stApp {
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+        color: #0F172A;
+    }
+    .stApp {
+        background: radial-gradient(circle at 12% 0%, rgba(8, 145, 178, 0.045) 0%, transparent 40%),
+                    radial-gradient(circle at 88% 4%, rgba(217, 119, 6, 0.035) 0%, transparent 36%),
+                    #F8FAFC;
+    }
+    .block-container {
+        padding-top: 1.05rem !important;
+        padding-bottom: 2.6rem !important;
+        max-width: 1460px;
+    }
+
+    /* Sidebar Polish */
+    [data-testid="stSidebar"] {
+        background: #FFFFFF !important;
+        border-right: 1px solid #E2E8F0 !important;
+    }
+    [data-testid="stSidebar"] .block-container {
+        padding-top: 1.2rem !important;
+    }
+
+    /* Modern Segmented Pill Tabs */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 6px;
+        background: #FFFFFF;
+        padding: 6px;
+        border-radius: 14px;
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 2px 10px -6px rgba(15, 23, 42, 0.08);
         margin-bottom: 14px;
+        flex-wrap: wrap;
+    }
+    .stTabs [data-baseweb="tab"] {
+        height: 40px;
+        padding: 0 16px;
+        border-radius: 10px !important;
+        font-weight: 700 !important;
+        font-size: 13px !important;
+        color: #475569 !important;
+        background: transparent !important;
+        border: none !important;
+        transition: all 0.18s ease;
+    }
+    .stTabs [data-baseweb="tab"]:hover {
+        background: #F1F5F9 !important;
+        color: #0F172A !important;
+    }
+    .stTabs [aria-selected="true"] {
+        background: #0F172A !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
+    }
+    .stTabs [data-baseweb="tab-highlight"] {
+        display: none !important;
+    }
+    .stTabs [data-baseweb="tab-border"] {
+        display: none !important;
+    }
+
+    /* Crisp Bordered Containers */
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0 !important;
+        border-radius: 16px !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Primary Action Buttons */
+    .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #0E7490 0%, #0891B2 100%) !important;
+        border: 1px solid #0E7490 !important;
+        color: #FFFFFF !important;
+        border-radius: 10px !important;
+        font-weight: 700 !important;
+        box-shadow: 0 6px 14px -6px rgba(8, 145, 178, 0.45);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 20px -8px rgba(8, 145, 178, 0.55);
+    }
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 10px !important;
+        font-weight: 600 !important;
+    }
+
+    /* Executive Hero Banner */
+    .hero-card {
+        background:
+            radial-gradient(circle at 86% 12%, rgba(6, 182, 212, 0.24) 0%, transparent 42%),
+            radial-gradient(circle at 96% 88%, rgba(217, 119, 6, 0.20) 0%, transparent 38%),
+            linear-gradient(125deg, #0B1220 0%, #162235 58%, #103244 100%);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 22px 26px;
+        color: #FFFFFF;
+        margin-bottom: 12px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
         gap: 16px;
-        box-shadow: 0 14px 30px -12px rgba(15, 23, 42, 0.35);
+        box-shadow: 0 14px 32px -16px rgba(15, 23, 42, 0.45);
     }
-    .hero-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; color: #67E8F9; margin-bottom: 4px; }
-    .hero-title { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; color: #FFFFFF; line-height: 1.15; }
-    .hero-sub { font-size: 13px; color: #CBD5E1; margin-top: 5px; max-width: 780px; }
+    .hero-eyebrow {
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 1.35px;
+        text-transform: uppercase;
+        color: #67E8F9;
+        margin-bottom: 5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .hero-dot {
+        width: 7px; height: 7px; border-radius: 50%; background: #34D399;
+        display: inline-block; box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.25);
+    }
+    .hero-title {
+        font-size: 23px;
+        font-weight: 800;
+        letter-spacing: -0.45px;
+        color: #FFFFFF;
+        line-height: 1.18;
+    }
+    .hero-sub {
+        font-size: 13px;
+        color: #CBD5E1;
+        margin-top: 6px;
+        max-width: 790px;
+        line-height: 1.45;
+    }
     .hero-pill {
-        background: rgba(255,255,255,0.12);
-        border: 1px solid rgba(255,255,255,0.22);
-        color: #F8FAFC;
+        background: rgba(255, 255, 255, 0.09);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #F1F5F9;
         border-radius: 999px;
         padding: 5px 12px;
-        font-size: 11.5px;
+        font-size: 11px;
         font-weight: 700;
         display: inline-flex;
         align-items: center;
         gap: 6px;
     }
-    .hero-pill-mint { background: rgba(16,185,129,0.24); border-color: rgba(110,231,183,0.55); color: #ECFDF5; }
-    .kpi-tile {
+    .hero-pill-mint {
+        background: rgba(16, 185, 129, 0.18);
+        border-color: rgba(110, 231, 183, 0.45);
+        color: #ECFDF5;
+    }
+    .hero-pill-amber {
+        background: rgba(245, 158, 11, 0.18);
+        border-color: rgba(252, 211, 77, 0.45);
+        color: #FEF3C7;
+    }
+
+    /* Bento 2.0 Elevated KPI Cards */
+    .bento-kpi {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-top: 3px solid #0891B2;
         border-radius: 15px;
-        padding: 16px 18px;
-        color: #FFFFFF;
-        box-shadow: 0 10px 22px -12px rgba(15, 23, 42, 0.38);
+        padding: 15px 17px 14px 17px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 20px -14px rgba(15, 23, 42, 0.14);
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
         height: 100%;
     }
-    .kpi-lbl { font-size: 10.5px; font-weight: 800; letter-spacing: 0.75px; text-transform: uppercase; opacity: 0.88; }
-    .kpi-val { font-size: 30px; font-weight: 800; letter-spacing: -0.7px; margin: 5px 0 3px 0; line-height: 1.08; }
-    .kpi-sub { font-size: 11.5px; font-weight: 600; opacity: 0.90; }
-    .reg-card {
+    .bento-kpi:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 26px -14px rgba(15, 23, 42, 0.18);
+    }
+    .bento-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .bento-lbl {
+        font-size: 10.5px;
+        font-weight: 800;
+        letter-spacing: 0.7px;
+        text-transform: uppercase;
+        color: #64748B;
+    }
+    .bento-pill {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 2.5px 8px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .bento-mid {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 10px;
+    }
+    .bento-val {
+        font-family: 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 27px;
+        font-weight: 700;
+        letter-spacing: -0.9px;
+        color: #0F172A;
+        line-height: 1.05;
+    }
+    .bento-sub {
+        font-size: 11.2px;
+        font-weight: 500;
+        color: #475569;
+        margin-top: 7px;
+    }
+
+    /* Hub Command & Adoption Cards */
+    .hub-card {
         background: #FFFFFF;
-        border: 1px solid #DCE6F2;
-        border-top: 4px solid #2F5CA8;
+        border: 1px solid #E2E8F0;
+        border-left: 4px solid #0891B2;
         border-radius: 14px;
         padding: 13px 15px;
-        box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.22);
+        box-shadow: 0 4px 16px -12px rgba(15, 23, 42, 0.16);
         height: 100%;
+    }
+    .hub-val {
+        font-family: 'JetBrains Mono', monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.15;
+    }
+
+    /* Data Health Micro Strip */
+    .health-chip {
+        background: #F8FAFC;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 10px 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    /* AI Agent Trace & Scenario Cards */
+    .trace-row {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 12px;
+        padding: 11px 14px;
+        margin-bottom: 8px;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+    }
+    .trace-step {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 700;
+        color: #475569;
+        background: #F1F5F9;
+        border-radius: 8px;
+        padding: 4px 8px;
+        min-width: 34px;
+        text-align: center;
+    }
+    .trace-code {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10.5px;
+        color: #0E7490;
+        background: #F0F9FF;
+        border: 1px solid #BAE6FD;
+        border-radius: 6px;
+        padding: 2px 7px;
+        display: inline-block;
+        margin: 4px 0;
+    }
+    .scenario-card {
+        background: #FFFFFF;
+        border: 1.5px solid #E2E8F0;
+        border-radius: 15px;
+        padding: 15px 16px;
+        height: 100%;
+    }
+    .scenario-rec {
+        border-color: #0891B2 !important;
+        background: linear-gradient(180deg, #F0FDFA 0%, #FFFFFF 45%) !important;
+        box-shadow: 0 10px 26px -14px rgba(8, 145, 178, 0.35);
+    }
+    .guard-banner {
+        background: #FFFBEB;
+        border: 1px solid #FCD34D;
+        border-left: 4px solid #D97706;
+        border-radius: 12px;
+        padding: 11px 15px;
+        font-size: 12px;
+        color: #78350F;
     }
     .badge-synth {
         background: #ECFEFF;
@@ -112,17 +369,68 @@ st.markdown(
         font-weight: 800;
         display: inline-block;
     }
+    .roadmap-card {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-top: 3.5px solid #0891B2;
+        border-radius: 14px;
+        padding: 15px 16px;
+        height: 100%;
+    }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 
+def _render_bento_kpi(
+    container,
+    label: str,
+    value: str,
+    sub: str,
+    accent: str,
+    pill_text: str,
+    pill_bg: str,
+    pill_fg: str,
+    spark_values: list[float] | None = None,
+    spark_fill: str = "rgba(8, 145, 178, 0.14)",
+):
+    spark_html = (
+        build_sparkline_svg(spark_values, stroke=accent, fill=spark_fill)
+        if spark_values is not None
+        else ""
+    )
+    container.markdown(
+        f'<div class="bento-kpi" style="border-top-color:{accent};">'
+        f'  <div class="bento-top">'
+        f'    <span class="bento-lbl">{label}</span>'
+        f'    <span class="bento-pill" style="background:{pill_bg};color:{pill_fg};">{pill_text}</span>'
+        f'  </div>'
+        f'  <div class="bento-mid">'
+        f'    <div class="bento-val">{value}</div>'
+        f'    <div>{spark_html}</div>'
+        f'  </div>'
+        f'  <div class="bento-sub">{sub}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _monthly_trend(df: pd.DataFrame, col: str, agg: str = "mean") -> list[float]:
+    if df.empty or "Month_Num" not in df.columns:
+        return [1.0, 1.0]
+    grp = df.groupby("Month_Num")[col]
+    ser = grp.sum() if agg == "sum" else grp.mean()
+    vals = ser.sort_index().tolist()
+    return vals if len(vals) >= 2 else [vals[0], vals[0]] if vals else [1.0, 1.0]
+
+
 @st.cache_data(show_spinner=False)
 def get_base_data():
-    df = generate_gqs_quotations(n_rows=360, seed=2026)
+    df = generate_gqs_quotations(n_rows=380, seed=2026)
     ref_df = generate_master_pricing_reference(df)
-    return df, ref_df
+    q_adopt, hub_adopt = generate_adoption_telemetry()
+    return df, ref_df, q_adopt, hub_adopt
 
 
 @st.cache_data(show_spinner=False)
@@ -130,26 +438,29 @@ def get_sample_pdfs():
     return generate_sample_supplier_quote_pdfs()
 
 
-base_df, ref_pricing_df = get_base_data()
+base_df, ref_pricing_df, q_adopt_df, hub_adopt_df = get_base_data()
 
 # ------------------------------------------------------------------------------
-# Sidebar: Profile + Commercial Filters + What-If Simulator
+# Sidebar: Profile + Multi-Hub Filters + Live Commercial What-If Simulator
 # ------------------------------------------------------------------------------
 with st.sidebar:
     st.markdown("### ⚡ Alexander Cardenas")
-    st.caption("Supply Chain Data, Pricing Analytics & AI Enablement · Finland")
+    st.caption("Data, Pricing Analytics & AI Enablement · Finland")
     st.markdown(
-        '<span class="badge-synth">🛡️ 100% Synthetic Demo Data</span>',
+        '<span class="badge-synth">🛡️ 100% Synthetic Commercial Data</span>',
         unsafe_allow_html=True,
     )
     st.markdown("---")
 
-    st.markdown("#### 🔍 Commercial Scope Filters")
+    st.markdown("#### 🌍 Global GQS Scope Filters")
+    all_hubs = sorted(base_df["GQS_Hub"].unique().tolist())
+    sel_hubs = st.multiselect("Global GQS Hubs", all_hubs, default=all_hubs)
+
     all_regions = sorted(base_df["Region"].unique().tolist())
-    sel_regions = st.multiselect("Regions", all_regions, default=all_regions)
+    sel_regions = st.multiselect("Commercial Regions", all_regions, default=all_regions)
 
     all_equip = sorted(base_df["Equipment_Line"].unique().tolist())
-    sel_equip = st.multiselect("Equipment Lines", all_equip, default=all_equip)
+    sel_equip = st.multiselect("Grinding Equipment Lines", all_equip, default=all_equip)
 
     all_q = sorted(base_df["Quarter"].unique().tolist())
     sel_quarters = st.multiselect("Quarters", all_q, default=all_q)
@@ -157,22 +468,24 @@ with st.sidebar:
     quote_type_opt = st.radio("Quote Type", ["All", "Repeat Equipment", "ETO Custom"], horizontal=True)
 
     st.markdown("---")
-    st.markdown("#### 🎛️ Commercial What-If Simulator")
+    st.markdown("#### 🎛️ Live What-If Stress Simulator")
     cost_shock_pct = st.slider("Supplier Alloy / Steel Cost Shock (%)", -10, 20, 0, 1)
     ai_tat_reduction = st.slider("AI Quote-Triage Turnaround Cut (%)", 0, 50, 35, 5)
     target_margin_floor = st.slider("Target Gross Margin Benchmark (%)", 22, 35, 29, 1)
 
     st.markdown("---")
     st.caption(
-        "**Contact & Credentials**\n\n"
+        "**Candidate Profile**\n\n"
         "• 15+ Yrs Industrial SCM & Mega-Projects\n"
         "• Dual MSc (SCM & Commercial Logistics)\n"
         "• EITCA AI · Python · SQL · SAP · Power BI\n"
-        "• Based in Finland (Full EU/FI Work Rights)"
+        "• Based in Finland · Hybrid Ready (Espoo)"
     )
 
-# Apply Filters & What-If Scenario
+# Apply Filters & Live What-If Recalculation (including Cost_Exception!)
 fdf = base_df.copy()
+if sel_hubs:
+    fdf = fdf[fdf["GQS_Hub"].isin(sel_hubs)]
 if sel_regions:
     fdf = fdf[fdf["Region"].isin(sel_regions)]
 if sel_equip:
@@ -188,133 +501,168 @@ if cost_shock_pct != 0 and not fdf.empty:
     fdf["Total_Cost_EUR"] = (fdf["Supplier_Unit_Cost_EUR"] * fdf["Qty"]).round(2)
     fdf["Gross_Profit_EUR"] = (fdf["Total_Quote_EUR"] - fdf["Total_Cost_EUR"]).round(2)
     fdf["Gross_Margin_Pct"] = ((fdf["Gross_Profit_EUR"] / fdf["Total_Quote_EUR"]) * 100.0).clip(lower=1.0).round(1)
+    fdf["Margin_Gap_Pct"] = (fdf["Gross_Margin_Pct"] - float(target_margin_floor)).round(1)
     fdf["Cost_Variance_Pct"] = (
         (fdf["Supplier_Unit_Cost_EUR"] - fdf["SAP_Ref_Unit_Cost_EUR"]) / fdf["SAP_Ref_Unit_Cost_EUR"] * 100.0
     ).round(1)
+    fdf["Cost_Exception"] = fdf["Cost_Variance_Pct"].abs() >= 8.0
 
-filter_label = f"{len(sel_regions)} Region(s) · {len(sel_equip)} Equipment Line(s) · Cost Shock {cost_shock_pct:+d}%"
+filter_label = (
+    f"{len(sel_hubs)} Hub(s) · {len(sel_equip)} Equipment Line(s) · "
+    f"Shock {cost_shock_pct:+d}% · Target {target_margin_floor}%"
+)
 
 # ------------------------------------------------------------------------------
-# Global Hero Header
+# Executive Hero Header + Guided Reviewer Tour
 # ------------------------------------------------------------------------------
 st.markdown(
     """
     <div class="hero-card">
         <div>
-            <div class="hero-eyebrow">Interactive Data &amp; AI Enablement Portfolio · Alexander Cardenas</div>
-            <div class="hero-title">Global Quotation Support (GQS) · Pricing, Governance &amp; AI Control Tower</div>
+            <div class="hero-eyebrow"><span class="hero-dot"></span>Data &amp; AI Enablement Portfolio · Alexander Cardenas</div>
+            <div class="hero-title">Global Quotation Support (GQS) · Commercial Intelligence &amp; Controlled AI Hub</div>
             <div class="hero-sub">
-                Demonstrating end-to-end commercial data foundation engineering: unstructured PDF quote parsing,
-                SAP cost-variance reconciliation with human-in-the-loop controls, ETO SharePoint standards, and executive BI.
+                Built for Grinding Services ETO &amp; Repeat Pricing operations across <b>Espoo, York PA, Sorocaba &amp; Vadodara</b>:
+                consolidating SAP, Salesforce &amp; Supplier PDFs into trusted analytics, governed AI agents, and measurable adoption.
             </div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <span class="hero-pill hero-pill-mint">✓ 100% Synthetic Commercial Data</span>
-            <span class="hero-pill">Python · SQL · SAP · Power BI · AI</span>
-            <span class="hero-pill">Finland · Hybrid Ready</span>
+            <span class="hero-pill hero-pill-amber">⚡ Live AI Copilot &amp; PDF Gate</span>
+            <span class="hero-pill">Python · SQL · SAP · Power BI · SharePoint</span>
         </div>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-tab_overview, tab_tower, tab_rfq, tab_gov = st.tabs([
-    "🏠 Portfolio Overview & Architecture",
-    "📊 GQS Pricing & SLA Control Tower",
-    "📄 Automated RFQ PDF Parser & Control Gate",
-    "🤖 AI Use-Case Matrix & ETO SharePoint Governance",
+with st.expander("🧭 90-Second Reviewer Guide — How Each Tab Maps to the Data & AI Enablement Specialist Role", expanded=False):
+    g_c1, g_c2, g_c3, g_c4, g_c5 = st.columns(5, gap="small")
+    g_c1.markdown("**1. Architecture**\nHover the live SVG data flow from SAP/CRM/PDFs into ETO SharePoint & BI.")
+    g_c2.markdown("**2. Control Tower**\nTest the sidebar **Cost Shock** slider, inspect Win/Loss trends & export a live **4-slide PPTX**.")
+    g_c3.markdown("**3. PDF Parser Gate**\nParse 4 real multi-hub PDFs via `pdfplumber`, approve exceptions & export **Audit Excel**.")
+    g_c4.markdown("**4. AI Triage Agent**\nRun the zero-API-key **AI Copilot** to watch tool traces, EV pricing scenarios & guardrails.")
+    g_c5.markdown("**5. Governance & Adoption**\nTest the **ETO SharePoint** regex validator & inspect 4-Hub adoption & 90-day rollout.")
+
+tab_overview, tab_tower, tab_rfq, tab_agent, tab_gov = st.tabs([
+    "🏠 Overview & Architecture",
+    "📊 Pricing, Margin & Win/Loss Tower",
+    "📄 PDF Parser & Control Gate",
+    "✨ AI Quote Triage Agent",
+    "🛡️ Governance, AI Matrix & Adoption",
 ])
 
 # ==============================================================================
 # TAB 1: PORTFOLIO OVERVIEW & ARCHITECTURE
 # ==============================================================================
 with tab_overview:
-    c1, c2, c3, c4 = st.columns(4, gap="small")
-    c1.markdown(
-        '<div class="kpi-tile" style="background:linear-gradient(135deg,#244893,#3B79B6);">'
-        '<div class="kpi-lbl">Industrial SCM Track Record</div>'
-        '<div class="kpi-val">15+ Yrs</div>'
-        '<div class="kpi-sub">7+ yrs Tier-1 European energy builds</div></div>',
-        unsafe_allow_html=True,
+    o1, o2, o3, o4 = st.columns(4, gap="small")
+    _render_bento_kpi(
+        o1, "Industrial SCM Track Record", "15+ Yrs",
+        "7+ yrs Tier-1 European industrial & energy builds",
+        accent="#2F5CA8", pill_text="MEGA-PROJECTS", pill_bg="#EFF6FF", pill_fg="#1D4ED8",
+        spark_values=[4, 6, 8, 11, 13, 15], spark_fill="rgba(47, 92, 168, 0.12)",
     )
-    c2.markdown(
-        '<div class="kpi-tile" style="background:linear-gradient(135deg,#047857,#10B981);">'
-        '<div class="kpi-lbl">Verified Procurement Impact</div>'
-        '<div class="kpi-val">15% Cut</div>'
-        '<div class="kpi-sub">Cost reduction via SAP-MMS &amp; negotiation</div></div>',
-        unsafe_allow_html=True,
+    _render_bento_kpi(
+        o2, "Verified Procurement Impact", "15% Cut",
+        "Cost reduction via SAP-MMS data & vendor negotiation",
+        accent="#059669", pill_text="COMMERCIAL ROI", pill_bg="#ECFDF5", pill_fg="#047857",
+        spark_values=[100, 96, 92, 89, 86, 85], spark_fill="rgba(5, 150, 105, 0.12)",
     )
-    c3.markdown(
-        '<div class="kpi-tile" style="background:linear-gradient(135deg,#532EA3,#7C3AED);">'
-        '<div class="kpi-lbl">Master Data &amp; Governance</div>'
-        '<div class="kpi-val">100k+</div>'
-        '<div class="kpi-sub">Enterprise records audited &amp; standardized</div></div>',
-        unsafe_allow_html=True,
+    _render_bento_kpi(
+        o3, "Master Data Standardized", "100k+",
+        "Enterprise ERP/BOM records audited & governed",
+        accent="#6D54CE", pill_text="DATA FOUNDATION", pill_bg="#F5F3FF", pill_fg="#5B21B6",
+        spark_values=[18, 34, 52, 74, 88, 100], spark_fill="rgba(109, 84, 206, 0.12)",
     )
-    c4.markdown(
-        '<div class="kpi-tile" style="background:linear-gradient(135deg,#0E7490,#06B6D4);">'
-        '<div class="kpi-lbl">Automation &amp; AI Stack</div>'
-        '<div class="kpi-val">End-to-End</div>'
-        '<div class="kpi-sub">Python · SQL · Power BI · SharePoint · AI</div></div>',
-        unsafe_allow_html=True,
+    _render_bento_kpi(
+        o4, "Global Hub Enablement", "4 Hubs",
+        "Espoo · York PA · Sorocaba · Vadodara ready",
+        accent="#D97706", pill_text="HYBRID · ESPOO", pill_bg="#FFFBEB", pill_fg="#B45309",
+        spark_values=[58, 74, 86, 94], spark_fill="rgba(217, 119, 6, 0.12)",
     )
 
     st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
-    components.html(build_gqs_architecture_html(), height=455, scrolling=False)
+    components.html(build_gqs_architecture_html(), height=465, scrolling=False)
 
-    st.markdown("#### 🎯 How This Portfolio Maps to Global Pricing, Proposals & Quotation Support (GQS)")
-    m1, m2, m3 = st.columns(3, gap="medium")
+    st.markdown("#### 🎯 Role-to-Capability Proof Map (Global Pricing, Proposals & Quotation Support)")
+    m1, m2, m3, m4 = st.columns(4, gap="small")
     with m1:
         with st.container(border=True):
-            st.markdown("**1. Commercial Pricing & SLA Control Tower**")
+            st.markdown("**1. Trusted Commercial BI**")
+            st.caption("Margins · Turnaround SLA · Win/Loss")
             st.write(
-                "Tracks quoted pipeline, gross margins, turnaround SLAs, win/loss drivers, and 80/20 supplier "
-                "cost-variance Pareto—plus a searchable **Historical Repeat-Equipment Pricing Reference** and "
-                "a **1-click 4-slide executive PowerPoint export**."
+                "Unifies SAP costing, Salesforce RFQs, and supplier variance into a Soft-Glass Cockpit, "
+                "Win/Loss diagnostics, repeat-part lookup, and a dynamic **1-click 4-slide PPTX export**."
             )
     with m2:
         with st.container(border=True):
-            st.markdown("**2. Controlled PDF Quote Automation**")
+            st.markdown("**2. Automated PDF Control Gate**")
+            st.caption("pdfplumber · SAP Baseline · Audit Excel")
             st.write(
-                "Replaces manual vendor quote entry with a live `pdfplumber` extraction engine reconciled against "
-                "SAP baseline costs. Flags cost spikes (`>+8%`) and margin floor breaches (`<24%`) inside a "
-                "**Human-in-the-Loop Approval Gate** before exporting an audited Excel workbook."
+                "Eliminates manual vendor quote re-keying across 4 hubs. Automatically blocks cost spikes "
+                "(`>=+8%`) and margin breaches (`<24%`) behind a **Human-in-the-Loop Approval Gate**."
             )
     with m3:
         with st.container(border=True):
-            st.markdown("**3. ETO SharePoint & AI Governance**")
+            st.markdown("**3. Governed AI Triage Agent**")
+            st.caption("Tool Trace · EV Pricing · Guardrails")
             st.write(
-                "Demonstrates structured **ETO SharePoint naming standards** (with a live regex validator), "
-                "metadata ownership rules, and a scored **AI Use-Case Prioritization Matrix** balancing commercial "
-                "value, implementation effort, data readiness, and control gates."
+                "Runs deterministic SAP, Win/Loss & SharePoint tool calls to generate **Expected-Value "
+                "repricing scenarios** and supplier pushback emails—with zero autonomous ERP writes."
+            )
+    with m4:
+        with st.container(border=True):
+            st.markdown("**4. Standards & Hub Adoption**")
+            st.caption("ETO SharePoint · Training · 90-Day Plan")
+            st.write(
+                "Enforces strict **ETO SharePoint naming standards**, prioritizes AI use cases by value/risk, "
+                "and tracks real adoption & monthly hours saved across Espoo, York, Sorocaba & Vadodara."
             )
 
 # ==============================================================================
-# TAB 2: GQS PRICING & SLA CONTROL TOWER
+# TAB 2: GQS PRICING, MARGIN & WIN/LOSS CONTROL TOWER
 # ==============================================================================
 with tab_tower:
     if fdf.empty:
-        st.warning("No quotations match the selected sidebar filters.")
+        st.info("No quotations match the selected sidebar filters. Widen your Hub, Region, or Quarter selections.")
     else:
         tot_q = len(fdf)
         pipe_m = fdf["Total_Quote_EUR"].sum() / 1e6
+        gp_m = fdf["Gross_Profit_EUR"].sum() / 1e6
         avg_margin = fdf["Gross_Margin_Pct"].mean()
         sla_pct = fdf["SLA_Met"].mean() * 100.0
         avg_tat = fdf["Turnaround_Days"].mean()
+        ai_tat = max(1.0, avg_tat * (1.0 - ai_tat_reduction / 100.0))
         decided = fdf[fdf["Status"].isin(["Won", "Lost - Price", "Lost - Lead Time"])]
         win_rate = (decided["Status"] == "Won").mean() * 100.0 if not decided.empty else 0.0
         data_comp_pct = fdf["Data_Complete"].mean() * 100.0
+        naming_ok_pct = fdf["Naming_Compliant"].mean() * 100.0
         cost_acc_pct = (1.0 - fdf["Cost_Exception"].mean()) * 100.0
 
-        # Top Action Bar + 1-Click PPTX Export
-        b_l, b_r = st.columns([3.8, 1.3], gap="small")
+        # Sparkline series
+        sp_pipe = _monthly_trend(fdf, "Total_Quote_EUR", agg="sum")
+        sp_margin = _monthly_trend(fdf, "Gross_Margin_Pct", agg="mean")
+        sp_tat = _monthly_trend(fdf, "Turnaround_Days", agg="mean")
+        win_q = (
+            fdf.assign(_w=(fdf["Status"] == "Won").astype(float))
+            .groupby("Month_Num")["_w"].mean().sort_index().tolist()
+        )
+
+        # Action Bar + Live Dynamic PPTX Export
+        b_l, b_r = st.columns([3.7, 1.35], gap="small")
         with b_l:
             st.caption(
-                f"Active Scope: **{filter_label}** · Showing **{tot_q:,}** synthetic quotations "
-                f"(Use the sidebar sliders to simulate Supplier Alloy Cost Shocks & AI Turnaround Gains)."
+                f"Active Scope: **{filter_label}** · Showing **{tot_q:,}** quotations "
+                f"(Adjust sidebar sliders to stress-test Alloy Cost Shocks & AI Turnaround Gains)."
             )
         with b_r:
-            pptx_bytes = generate_gqs_executive_pptx(fdf, filter_label=filter_label)
+            pptx_bytes = generate_gqs_executive_pptx(
+                fdf,
+                filter_label=filter_label,
+                target_margin=float(target_margin_floor),
+                ai_tat_reduction=float(ai_tat_reduction),
+            )
             st.download_button(
                 label="📊 Export 4-Slide Executive PPTX",
                 data=pptx_bytes,
@@ -324,43 +672,47 @@ with tab_tower:
                 use_container_width=True,
             )
 
-        # 4 Executive KPI Cards
+        # 4 Bento 2.0 KPI Cards with Inline Sparklines
         k1, k2, k3, k4 = st.columns(4, gap="small")
-        k1.markdown(
-            f'<div class="kpi-tile" style="background:linear-gradient(135deg,#244893,#3B79B6);">'
-            f'<div class="kpi-lbl">Quoted Commercial Pipeline</div>'
-            f'<div class="kpi-val">€{pipe_m:.1f}M</div>'
-            f'<div class="kpi-sub">{tot_q:,} RFQs · €{fdf["Gross_Profit_EUR"].sum()/1e6:.1f}M Gross Profit</div></div>',
-            unsafe_allow_html=True,
+        _render_bento_kpi(
+            k1, "Quoted Pipeline", f"€{pipe_m:.1f}M",
+            f"{tot_q:,} RFQs · €{gp_m:.1f}M Est. Gross Profit",
+            accent="#2F5CA8", pill_text=f"{len(fdf['GQS_Hub'].unique())} HUBS", pill_bg="#EFF6FF", pill_fg="#1D4ED8",
+            spark_values=sp_pipe, spark_fill="rgba(47, 92, 168, 0.12)",
         )
-        m_grad = "linear-gradient(135deg,#047857,#10B981)" if avg_margin >= target_margin_floor else "linear-gradient(135deg,#BE123C,#E11D48)"
-        k2.markdown(
-            f'<div class="kpi-tile" style="background:{m_grad};">'
-            f'<div class="kpi-lbl">Avg Gross Margin %</div>'
-            f'<div class="kpi-val">{avg_margin:.1f}%</div>'
-            f'<div class="kpi-sub">Target: {target_margin_floor}% · Shock: {cost_shock_pct:+d}%</div></div>',
-            unsafe_allow_html=True,
+        m_ok = avg_margin >= target_margin_floor
+        m_gap = avg_margin - target_margin_floor
+        _render_bento_kpi(
+            k2, "Avg Gross Margin", f"{avg_margin:.1f}%",
+            f"Target: {target_margin_floor}% · Alloy Shock: {cost_shock_pct:+d}%",
+            accent="#059669" if m_ok else "#E11D48",
+            pill_text=f"{'▲' if m_ok else '▼'} {m_gap:+.1f} pts",
+            pill_bg="#ECFDF5" if m_ok else "#FFF1F2",
+            pill_fg="#047857" if m_ok else "#BE123C",
+            spark_values=sp_margin,
+            spark_fill="rgba(5, 150, 105, 0.13)" if m_ok else "rgba(225, 29, 72, 0.13)",
         )
-        k3.markdown(
-            f'<div class="kpi-tile" style="background:linear-gradient(135deg,#0E7490,#06B6D4);">'
-            f'<div class="kpi-lbl">On-Time Quote SLA (≤5d)</div>'
-            f'<div class="kpi-val">{sla_pct:.1f}%</div>'
-            f'<div class="kpi-sub">Avg {avg_tat:.1f}d → AI Sim {avg_tat*(1-ai_tat_reduction/100):.1f}d</div></div>',
-            unsafe_allow_html=True,
+        _render_bento_kpi(
+            k3, "On-Time SLA (≤5d)", f"{sla_pct:.1f}%",
+            f"Avg {avg_tat:.1f}d → AI Sim {ai_tat:.1f}d (−{ai_tat_reduction}%)",
+            accent="#0891B2",
+            pill_text=f"⚡ AI {ai_tat:.1f}d", pill_bg="#ECFEFF", pill_fg="#0E7490",
+            spark_values=sp_tat, spark_fill="rgba(8, 145, 178, 0.13)",
         )
-        k4.markdown(
-            f'<div class="kpi-tile" style="background:linear-gradient(135deg,#532EA3,#7C3AED);">'
-            f'<div class="kpi-lbl">Win Rate &amp; Data Health</div>'
-            f'<div class="kpi-val">{win_rate:.1f}%</div>'
-            f'<div class="kpi-sub">Data Completeness: {data_comp_pct:.1f}%</div></div>',
-            unsafe_allow_html=True,
+        _render_bento_kpi(
+            k4, "Decided Win Rate", f"{win_rate:.1f}%",
+            f"Data Health: {data_comp_pct:.1f}% · Naming: {naming_ok_pct:.1f}%",
+            accent="#6D54CE",
+            pill_text=f"{int((fdf['Status'] == 'Won').sum())} WON", pill_bg="#F5F3FF", pill_fg="#5B21B6",
+            spark_values=win_q if len(win_q) >= 2 else [win_rate, win_rate],
+            spark_fill="rgba(109, 84, 206, 0.13)",
         )
 
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-        # Unified Regional Command Cards
-        reg_agg = (
-            fdf.groupby("Region", as_index=False)
+        # Global Hub Command Scorecards (Espoo, York PA, Sorocaba, Vadodara)
+        hub_agg = (
+            fdf.groupby("GQS_Hub", as_index=False)
             .agg(
                 Quotes=("RFQ_ID", "count"),
                 Pipe_M=("Total_Quote_EUR", lambda s: s.sum() / 1e6),
@@ -370,37 +722,39 @@ with tab_tower:
             )
             .sort_values("Pipe_M", ascending=False)
         )
-        rc_cols = st.columns(len(reg_agg), gap="small")
-        for col, (_, rr) in zip(rc_cols, reg_agg.iterrows()):
-            m_ok = rr["Margin"] >= target_margin_floor
-            t_col = "#10B981" if m_ok else "#E11D48"
+        hc_cols = st.columns(len(hub_agg), gap="small")
+        for col, (_, hr) in zip(hc_cols, hub_agg.iterrows()):
+            hm_ok = hr["Margin"] >= target_margin_floor
+            t_col = "#0891B2" if hm_ok else "#E11D48"
             action_note = (
-                "Margin on target — accelerate ETO turnaround"
-                if m_ok and rr["TAT"] > 5.0
-                else ("Healthy margin & SLA compliance" if m_ok else "Audit supplier cost overruns & reprice")
+                "Margin healthy — deploy AI triage for ETO speed"
+                if hm_ok and hr["TAT"] > 5.0
+                else ("On target across margin & SLA" if hm_ok else "Review supplier cost overruns & reprice")
             )
             col.markdown(
-                f'<div class="reg-card" style="border-top-color:{t_col};">'
-                f'<div style="display:flex;justify-content:space-between;align-items:center;">'
-                f'<b style="font-size:12.5px;color:#0F172A;">{rr["Region"]}</b>'
-                f'<span style="font-size:10.5px;font-weight:700;color:#475569;background:#F1F5F9;padding:2px 8px;border-radius:999px;">{int(rr["Quotes"])} RFQs</span></div>'
-                f'<div style="font-size:24px;font-weight:800;color:{t_col};margin:4px 0 2px 0;">{rr["Margin"]:.1f}% <span style="font-size:12px;color:#64748B;">Margin</span></div>'
-                f'<div style="font-size:11.5px;color:#334155;">Pipeline: <b>€{rr["Pipe_M"]:.1f}M</b> · TAT: <b>{rr["TAT"]:.1f}d</b> ({rr["SLA"]:.0f}% SLA)</div>'
-                f'<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #E2E8F0;font-size:10.8px;color:#475569;">⚡ {action_note}</div>'
+                f'<div class="hub-card" style="border-left-color:{t_col};">'
+                f'  <div style="display:flex;justify-content:space-between;align-items:center;">'
+                f'    <b style="font-size:12.5px;color:#0F172A;">📍 {hr["GQS_Hub"]}</b>'
+                f'    <span style="font-size:10px;font-weight:700;color:#475569;background:#F1F5F9;padding:2px 8px;border-radius:999px;">{int(hr["Quotes"])} RFQs</span>'
+                f'  </div>'
+                f'  <div class="hub-val" style="color:{t_col};margin:6px 0 3px 0;">{hr["Margin"]:.1f}% <span style="font-family:\'Plus Jakarta Sans\',sans-serif;font-size:11.5px;font-weight:600;color:#64748B;">Gross Margin</span></div>'
+                f'  <div style="font-size:11.3px;color:#334155;">Pipeline: <b>€{hr["Pipe_M"]:.1f}M</b> · TAT: <b>{hr["TAT"]:.1f}d</b> ({hr["SLA"]:.0f}% SLA)</div>'
+                f'  <div style="margin-top:8px;padding-top:6px;border-top:1px dashed #E2E8F0;font-size:10.6px;color:#475569;">⚡ {action_note}</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
 
         st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-        # Interactive Analytics View Switcher
+        # Primary Interactive Analytics Switcher (including NEW Win/Loss Trend!)
         view_mode = st.radio(
             "Select Commercial View",
             [
-                "📈 Margin & Volume Cockpit",
+                "📈 Margin & Outcome Cockpit",
+                "🏆 Win/Loss Trend & Loss Drivers",
                 "⏱️ AI Turnaround Runway",
-                "🔥 80/20 Supplier Cost Overrun Pareto",
-                "🔎 Historical Repeat-Equipment Pricing Lookup",
+                "🔥 80/20 Supplier Cost Pareto",
+                "🔎 Repeat-Equipment Price Lookup",
             ],
             horizontal=True,
             label_visibility="collapsed",
@@ -408,14 +762,25 @@ with tab_tower:
 
         with st.container(border=True):
             if "Cockpit" in view_mode:
-                st.plotly_chart(build_margin_sla_cockpit(fdf, target_margin=float(target_margin_floor)), use_container_width=True)
+                st.plotly_chart(
+                    build_margin_sla_cockpit(fdf, target_margin=float(target_margin_floor)),
+                    use_container_width=True,
+                )
+            elif "Win/Loss" in view_mode:
+                st.plotly_chart(build_win_loss_trend(fdf), use_container_width=True)
             elif "Runway" in view_mode:
-                st.plotly_chart(build_turnaround_runway(fdf, ai_reduction_pct=float(ai_tat_reduction)), use_container_width=True)
+                st.plotly_chart(
+                    build_turnaround_runway(fdf, ai_reduction_pct=float(ai_tat_reduction)),
+                    use_container_width=True,
+                )
             elif "Pareto" in view_mode:
                 st.plotly_chart(build_cost_variance_pareto(fdf), use_container_width=True)
             else:
                 st.markdown("**Historical Pricing & SAP Cost Reference (Repeat Equipment & Spares)**")
-                q_search = st.text_input("Filter by Equipment Line or Supplier", placeholder="e.g. SAG Mill, NordCast, HPGR...")
+                q_search = st.text_input(
+                    "Filter by Equipment Line or Supplier",
+                    placeholder="e.g. SAG Mill, NordCast, HPGR, Crusher...",
+                )
                 view_ref = ref_pricing_df.copy()
                 if q_search.strip():
                     mask_s = (
@@ -425,29 +790,89 @@ with tab_tower:
                     view_ref = view_ref[mask_s]
                 st.dataframe(view_ref, use_container_width=True, hide_index=True)
 
-        # Bottom Split: 4-Pillar Commercial Excellence Radar + Action Summary
-        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-        e_l, e_r = st.columns([5.2, 6.8], gap="medium")
+        # Bottom Split: Transparent 4-Pillar Excellence Radar + Interactive Data Health Exception Triage
+        st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
+        e_l, e_r = st.columns([4.8, 7.2], gap="medium")
         with e_l:
             with st.container(border=True):
                 st.markdown("**🎯 4-Pillar GQS Commercial Excellence Radar**")
+                win_index = round(min(100.0, (win_rate / 50.0) * 100.0), 1)
                 pillars = {
                     "Cost Accuracy": round(cost_acc_pct, 1),
                     "On-Time SLA": round(sla_pct, 1),
-                    "Win Rate": round(min(100.0, win_rate * 1.8), 1),  # indexed to 100% of 55% win target
+                    "Win Rate Index": win_index,
                     "Data Completeness": round(data_comp_pct, 1),
                 }
-                targets = {"Cost Accuracy": 90.0, "On-Time SLA": 85.0, "Win Rate": 80.0, "Data Completeness": 95.0}
-                st.plotly_chart(build_excellence_radar(pillars, targets), use_container_width=True)
+                targets = {
+                    "Cost Accuracy": 90.0,
+                    "On-Time SLA": 85.0,
+                    "Win Rate Index": 80.0,
+                    "Data Completeness": 95.0,
+                }
+                radar_notes = {
+                    "Cost Accuracy": f"Cost Accuracy: {cost_acc_pct:.1f}% quotes within ±8% SAP baseline (Target: 90%)",
+                    "On-Time SLA": f"On-Time SLA: {sla_pct:.1f}% quoted within ≤5.0 days (Target: 85%)",
+                    "Win Rate Index": f"Actual Decided Win Rate: {win_rate:.1f}% ({win_index:.0f}% of 50% stretch benchmark)",
+                    "Data Completeness": f"Data Completeness: {data_comp_pct:.1f}% clean SAP/CRM/SharePoint records (Target: 95%)",
+                }
+                st.plotly_chart(
+                    build_excellence_radar(pillars, targets, notes=radar_notes),
+                    use_container_width=True,
+                )
+                st.caption("Hover any vertex for exact benchmark definitions. Reacts live to sidebar Cost Shock slider.")
+
         with e_r:
             with st.container(border=True):
-                st.markdown("**📋 Commercial Data Quality & Exception Ledger (Latest 15 RFQs)**")
+                st.markdown("**🧼 Multi-Source Data Consolidation & Exception Triage Workbench**")
+                n_cost_exc = int(fdf["Cost_Exception"].sum())
+                n_margin_exc = int((fdf["Gross_Margin_Pct"] < 24.0).sum())
+                n_name_exc = int((~fdf["Naming_Compliant"]).sum())
+
+                dh1, dh2, dh3 = st.columns(3, gap="small")
+                dh1.markdown(
+                    f'<div class="health-chip"><div><div style="font-size:10px;font-weight:700;color:#64748B;">SAP COST SPIKES (≥8%)</div>'
+                    f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:16px;font-weight:700;color:#BE123C;">{n_cost_exc}</div></div>'
+                    f'<span style="font-size:10.5px;font-weight:700;color:#BE123C;background:#FFF1F2;padding:2px 8px;border-radius:999px;">Audit</span></div>',
+                    unsafe_allow_html=True,
+                )
+                dh2.markdown(
+                    f'<div class="health-chip"><div><div style="font-size:10px;font-weight:700;color:#64748B;">MARGIN FLOOR (&lt;24%)</div>'
+                    f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:16px;font-weight:700;color:#B45309;">{n_margin_exc}</div></div>'
+                    f'<span style="font-size:10.5px;font-weight:700;color:#B45309;background:#FFFBEB;padding:2px 8px;border-radius:999px;">Reprice</span></div>',
+                    unsafe_allow_html=True,
+                )
+                dh3.markdown(
+                    f'<div class="health-chip"><div><div style="font-size:10px;font-weight:700;color:#64748B;">SHAREPOINT NAMING</div>'
+                    f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:16px;font-weight:700;color:#6D54CE;">{n_name_exc}</div></div>'
+                    f'<span style="font-size:10.5px;font-weight:700;color:#5B21B6;background:#F5F3FF;padding:2px 8px;border-radius:999px;">Quarantine</span></div>',
+                    unsafe_allow_html=True,
+                )
+
+                triage_filter = st.radio(
+                    "Filter Ledger",
+                    ["All Recent", "Cost Spikes (≥8%)", "Margin Breaches (<24%)", "Naming Errors"],
+                    horizontal=True,
+                    label_visibility="collapsed",
+                )
+                ledger_df = fdf.copy()
+                if "Cost Spikes" in triage_filter:
+                    ledger_df = ledger_df[ledger_df["Cost_Exception"]]
+                elif "Margin Breaches" in triage_filter:
+                    ledger_df = ledger_df[ledger_df["Gross_Margin_Pct"] < 24.0]
+                elif "Naming Errors" in triage_filter:
+                    ledger_df = ledger_df[~ledger_df["Naming_Compliant"]]
+
                 show_cols = [
-                    "RFQ_ID", "Region", "Equipment_Line", "Quote_Type", "Supplier",
+                    "RFQ_ID", "GQS_Hub", "Equipment_Line", "Supplier",
                     "SAP_Ref_Unit_Cost_EUR", "Supplier_Unit_Cost_EUR", "Cost_Variance_Pct",
                     "Gross_Margin_Pct", "Turnaround_Days", "Status", "SharePoint_File",
                 ]
-                st.dataframe(fdf[show_cols].tail(15).iloc[::-1], use_container_width=True, hide_index=True, height=340)
+                st.dataframe(
+                    ledger_df[show_cols].tail(20).iloc[::-1],
+                    use_container_width=True,
+                    hide_index=True,
+                    height=275,
+                )
 
 # ==============================================================================
 # TAB 3: AUTOMATED RFQ PDF PARSER & HUMAN-IN-THE-LOOP CONTROL GATE
@@ -455,28 +880,35 @@ with tab_tower:
 with tab_rfq:
     st.markdown("### 📄 Automated Supplier Quote PDF Parser & SAP Cost Control Gate")
     st.caption(
-        "Demonstrates how unstructured vendor PDFs are parsed automatically with Python (`pdfplumber`), "
-        "reconciled against SAP Costing baselines, and routed through a **Human-in-the-Loop Approval Gate** "
-        "before updating ERP/CRM pricing."
+        "Parses multi-hub vendor PDF quotations (`Espoo`, `York PA`, `Sorocaba`, `Vadodara`) with `pdfplumber`, "
+        "reconciles against SAP Costing baselines, and routes exceptions through a **Human-in-the-Loop Approval Gate**."
     )
 
     sample_pdfs = get_sample_pdfs()
 
+    if "gate_editor_v" not in st.session_state:
+        st.session_state["gate_editor_v"] = 0
+
     with st.container(border=True):
-        p_c1, p_c2 = st.columns([2.2, 1.8], gap="medium")
+        p_c1, p_c2 = st.columns([2.35, 1.65], gap="medium")
         with p_c1:
-            st.markdown("**Option A — 1-Click Live Synthetic Demo (Recommended for Reviewers)**")
-            st.write("Runs real `pdfplumber` parsing on 3 generated Grinding Services supplier quote PDFs (2 with cost/margin exceptions, 1 clean auto-approved).")
-            if st.button("⚡ Run Live Extraction & SAP Reconciliation on 3 Sample PDFs", type="primary", use_container_width=True):
+            st.markdown("**Option A — 1-Click Live Multi-Hub Synthetic Demo (4 Sample PDFs)**")
+            st.write(
+                "Runs live `pdfplumber` extraction on 4 generated Grinding Services PDFs across "
+                "**Espoo, York PA, Sorocaba & Vadodara** (3 flagged exceptions, 1 clean auto-validated)."
+            )
+            if st.button("⚡ Run Live Extraction & SAP Reconciliation on 4 Sample PDFs", type="primary", use_container_width=True):
                 parsed = parse_supplier_quote_pdfs(sample_pdfs)
                 gate = reconcile_quotes_with_sap(parsed, base_df, cost_alert_pct=8.0, margin_floor_pct=24.0)
                 st.session_state["demo_parsed_df"] = parsed
-                st.session_state["demo_gate_df"] = gate
+                st.session_state["demo_gate_base_df"] = gate
+                st.session_state["gate_editor_v"] += 1
 
-            dl_cols = st.columns(3, gap="small")
+            dl_cols = st.columns(len(sample_pdfs), gap="small")
             for col_d, (fn, fbytes) in zip(dl_cols, sample_pdfs):
+                short_lbl = fn.split("_")[2] if len(fn.split("_")) > 2 else fn[:14]
                 col_d.download_button(
-                    label=f"⬇ {fn.split('_')[2]}",
+                    label=f"⬇ {short_lbl}",
                     data=fbytes,
                     file_name=fn,
                     mime="application/pdf",
@@ -485,33 +917,36 @@ with tab_rfq:
 
         with p_c2:
             st.markdown("**Option B — Upload Your Own Sample PDF(s)**")
-            up_pdfs = st.file_uploader("Upload Quote PDF(s)", type=["pdf"], accept_multiple_files=True, label_visibility="collapsed")
+            up_pdfs = st.file_uploader(
+                "Upload Quote PDF(s)", type=["pdf"], accept_multiple_files=True, label_visibility="collapsed"
+            )
             if up_pdfs and st.button("🔍 Parse Uploaded PDF(s)", use_container_width=True):
                 items = [(f.name, f.getvalue()) for f in up_pdfs]
                 parsed = parse_supplier_quote_pdfs(items)
                 gate = reconcile_quotes_with_sap(parsed, base_df, cost_alert_pct=8.0, margin_floor_pct=24.0)
                 st.session_state["demo_parsed_df"] = parsed
-                st.session_state["demo_gate_df"] = gate
+                st.session_state["demo_gate_base_df"] = gate
+                st.session_state["gate_editor_v"] += 1
 
-    # Auto-load the 3 synthetic sample quotes on first visit so visitors see live output immediately
+    # Auto-initialize so reviewers see live parsed results immediately
     if "demo_parsed_df" not in st.session_state:
         st.session_state["demo_parsed_df"] = parse_supplier_quote_pdfs(sample_pdfs)
-        st.session_state["demo_gate_df"] = reconcile_quotes_with_sap(
+        st.session_state["demo_gate_base_df"] = reconcile_quotes_with_sap(
             st.session_state["demo_parsed_df"], base_df, cost_alert_pct=8.0, margin_floor_pct=24.0
         )
 
     parsed_df = st.session_state["demo_parsed_df"]
-    gate_df = st.session_state["demo_gate_df"]
+    gate_base_df = st.session_state["demo_gate_base_df"]
 
-    if not gate_df.empty:
+    if not gate_base_df.empty:
         with st.container(border=True):
             st.markdown("#### 🛡️ Step 1 — Human-in-the-Loop Control Gate (Interactive Approval Table)")
             st.caption(
-                "Quotes with **Cost Variance ≥ +8%** or **Projected Margin < 24%** are automatically blocked from SAP sync "
-                "until a GQS Pricing Specialist reviews and ticks **Approve?**."
+                "Quotes with **Cost Variance ≥ +8%** or **Projected Margin < 24%** are blocked from SAP/CRM sync "
+                "until a GQS Specialist reviews and checks **Approve?** (or opens Tab 4 to run the AI Repricing Copilot)."
             )
             edited_gate = st.data_editor(
-                gate_df,
+                gate_base_df,
                 column_config={
                     "Approve?": st.column_config.CheckboxColumn("Approve?", default=False),
                     "SAP Baseline (EUR)": st.column_config.NumberColumn(format="€%.0f", disabled=True),
@@ -522,14 +957,18 @@ with tab_rfq:
                 },
                 use_container_width=True,
                 hide_index=True,
-                key="gqs_gate_editor",
+                key=f"gqs_gate_editor_{st.session_state['gate_editor_v']}",
             )
-            st.session_state["demo_gate_df"] = edited_gate
+            st.session_state["demo_gate_latest_df"] = edited_gate
 
             approved_n = int(edited_gate["Approve?"].sum())
+            held_n = len(edited_gate) - approved_n
             c_m1, c_m2 = st.columns([2.5, 1.5])
             with c_m1:
-                st.info(f"✅ **{approved_n} of {len(edited_gate)}** supplier quotes approved for SAP / Salesforce sync. Unchecked exceptions remain held for commercial repricing.")
+                st.info(
+                    f"✅ **{approved_n} of {len(edited_gate)}** supplier quotes approved for SAP/Salesforce sync · "
+                    f"🔒 **{held_n}** held for commercial repricing or supplier negotiation."
+                )
             with c_m2:
                 xl_bytes = build_reconciliation_excel_bytes(parsed_df, edited_gate)
                 st.download_button(
@@ -545,10 +984,225 @@ with tab_rfq:
             st.dataframe(parsed_df, use_container_width=True, hide_index=True)
 
 # ==============================================================================
-# TAB 4: AI USE-CASE PRIORITIZATION & ETO SHAREPOINT GOVERNANCE
+# TAB 4: LIVE CONTROLLED GQS AI QUOTE & MARGIN TRIAGE AGENT
+# ==============================================================================
+with tab_agent:
+    st.markdown("### ✨ Controlled GQS AI Quote & Margin Triage Copilot Agent")
+    st.caption(
+        "Demonstrates enterprise-ready AI agent architecture with verifiable tool traces, quantitative "
+        "Expected-Value (EV) repricing optimization, and strict **Human-in-the-Loop Governance Guardrails** "
+        "(100% deterministic · zero external API keys required)."
+    )
+
+    with st.container(border=True):
+        a_src, a_sel = st.columns([1.4, 2.6], gap="medium")
+        with a_src:
+            agent_source = st.radio(
+                "Select Quote Input Queue",
+                ["Parsed Supplier PDFs (Tab 3)", "Live Pipeline Exceptions (Tab 2)"],
+                horizontal=False,
+            )
+
+        selected_record: dict = {}
+        with a_sel:
+            if "PDFs" in agent_source and not parsed_df.empty:
+                gate_ref = st.session_state.get("demo_gate_latest_df", gate_base_df)
+                pdf_options = []
+                for idx_p, r_p in parsed_df.iterrows():
+                    g_row = gate_ref.iloc[idx_p] if idx_p < len(gate_ref) else {}
+                    v_pct = float(g_row.get("Cost Variance %", 0.0)) if len(g_row) else 0.0
+                    flag_ico = "🔴" if "REVIEW" in str(g_row.get("Control Gate", "")) else "🟢"
+                    lbl = (
+                        f"{flag_ico} {r_p['Quote No']} · {r_p['GQS Hub']} · {r_p['Equipment Line']} "
+                        f"({r_p['Supplier']} | Cost {v_pct:+.1f}%)"
+                    )
+                    pdf_options.append((lbl, idx_p))
+
+                chosen_lbl = st.selectbox(
+                    "Choose a Supplier Quote PDF to Triage",
+                    [x[0] for x in pdf_options],
+                    index=0,
+                )
+                chosen_idx = dict(pdf_options)[chosen_lbl]
+                pr = parsed_df.iloc[chosen_idx]
+                gr = gate_ref.iloc[chosen_idx] if chosen_idx < len(gate_ref) else {}
+                proj_m = float(gr.get("Proj. Margin %", 25.0)) if len(gr) else 25.0
+                supp_u = float(pr["Quoted Unit Cost (EUR)"])
+                implied_price = supp_u / max(0.10, (1.0 - proj_m / 100.0))
+                selected_record = {
+                    "RFQ_ID": str(pr["RFQ Reference"]),
+                    "Equipment_Line": str(pr["Equipment Line"]),
+                    "Supplier": str(pr["Supplier"]),
+                    "Client": str(pr["End Customer"]),
+                    "Region": str(pr["Region"]),
+                    "GQS_Hub": str(pr.get("GQS Hub", "Espoo, FI")),
+                    "Qty": int(pr["Qty"]),
+                    "Quote_Type": "ETO Custom" if "HPGR" in str(pr["Equipment Line"]) else "Repeat Equipment",
+                    "SAP_Ref_Unit_Cost_EUR": float(gr.get("SAP Baseline (EUR)", supp_u)) if len(gr) else supp_u,
+                    "Supplier_Unit_Cost_EUR": supp_u,
+                    "Quoted_Unit_Price_EUR": round(implied_price, 2),
+                    "Turnaround_Days": 5.4 if "REVIEW" in str(gr.get("Control Gate", "")) else 3.2,
+                    "SharePoint_File": str(pr["File Name"]),
+                }
+            else:
+                pool = fdf if not fdf.empty else base_df
+                ranked = pool.sort_values(["Cost_Exception", "Cost_Variance_Pct"], ascending=[False, False]).head(25)
+                rfq_options = []
+                for _, r_f in ranked.iterrows():
+                    flag_ico = "🔴" if (r_f["Cost_Exception"] or r_f["Gross_Margin_Pct"] < 24.0) else "🟢"
+                    lbl = (
+                        f"{flag_ico} {r_f['RFQ_ID']} · {r_f['GQS_Hub']} · {r_f['Equipment_Line']} "
+                        f"({r_f['Supplier']} | Margin {r_f['Gross_Margin_Pct']:.1f}% | Var {r_f['Cost_Variance_Pct']:+.1f}%)"
+                    )
+                    rfq_options.append((lbl, r_f.to_dict()))
+                chosen_lbl = st.selectbox(
+                    "Choose a Live Pipeline RFQ (Sorted by Risk)",
+                    [x[0] for x in rfq_options],
+                    index=0,
+                )
+                selected_record = dict(rfq_options)[chosen_lbl]
+
+    # Run Controlled AI Agent
+    agent_out = run_gqs_triage_agent(
+        selected_record,
+        df=fdf if not fdf.empty else base_df,
+        target_margin=float(target_margin_floor),
+        cost_alert_pct=8.0,
+        margin_floor_pct=24.0,
+    )
+    sm = agent_out["summary"]
+
+    # Executive Verdict Strip
+    tier_styles = {
+        "high": ("#FFF1F2", "#FECDD3", "#BE123C"),
+        "medium": ("#FFFBEB", "#FDE68A", "#B45309"),
+        "low": ("#ECFDF5", "#A7F3D0", "#047857"),
+    }
+    t_bg, t_bd, t_fg = tier_styles[sm["risk_tier"]]
+    st.markdown(
+        f'<div style="background:{t_bg};border:1px solid {t_bd};border-left:5px solid {t_fg};'
+        f'border-radius:14px;padding:14px 18px;margin:10px 0 14px 0;">'
+        f'  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">'
+        f'    <span style="font-size:11px;font-weight:800;letter-spacing:0.8px;color:{t_fg};">🤖 AI TRIAGE VERDICT · {sm["risk_level"]}</span>'
+        f'    <span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;font-weight:700;color:#334155;">'
+        f'      {sm["rfq_id"]} · {sm["hub"]} · {sm["equipment"]} (Qty {sm["qty"]})'
+        f'    </span>'
+        f'  </div>'
+        f'  <div style="font-size:14.5px;font-weight:800;color:#0F172A;margin-top:6px;">{sm["headline"]}</div>'
+        f'  <div style="font-size:12px;color:#475569;margin-top:4px;">'
+        f'    SAP Baseline: <b>€{sm["sap_baseline"]:,.0f}</b> · Supplier Quote: <b>€{sm["supplier_cost"]:,.0f} ({sm["cost_var_pct"]:+.1f}%)</b> · '
+        f'    Current Margin: <b>{sm["current_margin"]:.1f}%</b> · Peer Win Rate: <b>{sm["hist_win_rate"]:.1f}%</b>'
+        f'  </div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    # Split: Left = Tool-Call Reasoning Trace | Right = Repricing Scenarios & Guardrails
+    tr_col, sc_col = st.columns([5.2, 6.8], gap="medium")
+    with tr_col:
+        with st.container(border=True):
+            st.markdown("**🔎 Verifiable Multi-Tool Agent Execution Trace**")
+            st.caption("Every recommendation is grounded in auditable ERP, CRM, and SharePoint checks.")
+            st_badge_map = {
+                "PASS": ("#ECFDF5", "#047857"),
+                "WARN": ("#FFFBEB", "#B45309"),
+                "BLOCK": ("#FFF1F2", "#BE123C"),
+            }
+            for step in agent_out["tool_trace"]:
+                sbg, sfg = st_badge_map.get(step["status"], ("#F1F5F9", "#334155"))
+                st.markdown(
+                    f'<div class="trace-row">'
+                    f'  <div class="trace-step">{step["step"]}</div>'
+                    f'  <div style="flex:1;">'
+                    f'    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'
+                    f'      <b style="font-size:12.5px;color:#0F172A;">{step["tool"]}</b>'
+                    f'      <span>'
+                    f'        <span style="font-family:\'JetBrains Mono\',monospace;font-size:10px;color:#64748B;margin-right:6px;">{step["latency_ms"]}ms</span>'
+                    f'        <span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:{sbg};color:{sfg};">{step["status"]}</span>'
+                    f'      </span>'
+                    f'    </div>'
+                    f'    <div class="trace-code">{step["query"]}</div>'
+                    f'    <div style="font-size:11.5px;color:#334155;line-height:1.4;">{step["finding"]}</div>'
+                    f'  </div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+
+            st.markdown("**🛡️ Enforced Enterprise AI Guardrails**")
+            for gd in agent_out["guardrails"]:
+                g_col = "#B45309" if gd["status"] == "TRIGGERED" else "#047857"
+                g_bg = "#FFFBEB" if gd["status"] == "TRIGGERED" else "#ECFDF5"
+                st.markdown(
+                    f'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;'
+                    f'padding:7px 10px;border-bottom:1px solid #F1F5F9;font-size:11.5px;">'
+                    f'  <div><b style="color:#0F172A;">{gd["policy"]}</b><div style="color:#64748B;font-size:11px;">{gd["detail"]}</div></div>'
+                    f'  <span style="font-size:9.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:{g_bg};color:{g_col};white-space:nowrap;">{gd["status"]}</span>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+
+    with sc_col:
+        with st.container(border=True):
+            st.markdown("**⚖️ AI-Modeled Commercial Repricing Scenarios (Expected-Value Optimization)**")
+            st.caption("Balances gross margin protection against historical equipment win-rate elasticity.")
+            sc_cols = st.columns(3, gap="small")
+            for c_sc, sc in zip(sc_cols, agent_out["scenarios"]):
+                cls = "scenario-card scenario-rec" if sc["recommended"] else "scenario-card"
+                b_bg = "#0891B2" if sc["recommended"] else "#F1F5F9"
+                b_fg = "#FFFFFF" if sc["recommended"] else "#475569"
+                c_sc.markdown(
+                    f'<div class="{cls}">'
+                    f'  <span style="font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:{b_bg};color:{b_fg};">{sc["badge"]}</span>'
+                    f'  <div style="font-size:13px;font-weight:800;color:#0F172A;margin-top:8px;">{sc["name"]}</div>'
+                    f'  <div style="font-family:\'JetBrains Mono\',monospace;font-size:21px;font-weight:700;color:#0E7490;margin:8px 0 2px 0;">€{sc["unit_price"]:,.0f}</div>'
+                    f'  <div style="font-size:10.5px;color:#64748B;margin-bottom:8px;">Unit Offer · Total €{sc["total_quote"]:,.0f}</div>'
+                    f'  <div style="font-size:11.5px;color:#0F172A;line-height:1.55;">'
+                    f'    • Margin: <b>{sc["gross_margin_pct"]:.1f}%</b><br>'
+                    f'    • Est. Win Prob: <b>{sc["est_win_prob"]:.1f}%</b><br>'
+                    f'    • Exp. Profit: <b>€{sc["expected_profit_eur"]:,.0f}</b>'
+                    f'  </div>'
+                    f'  <div style="margin-top:9px;padding-top:7px;border-top:1px dashed #CBD5E1;font-size:10.5px;color:#475569;line-height:1.35;">{sc["tradeoff"]}</div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+
+            st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+            st.markdown(
+                '<div class="guard-banner">'
+                '<b>🔒 HUMAN-IN-THE-LOOP CONTROL GATE ACTIVE:</b> Drafts below are generated in read-only advisory mode. '
+                'GQS Specialist &amp; Proposal Manager review is mandatory before sending external emails or syncing prices to SAP/Salesforce.'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+
+            art_t1, art_t2 = st.tabs(["✉️ Auto-Drafted Supplier Pushback Email", "📋 Internal Commercial Approval Brief"])
+            with art_t1:
+                st.text_area(
+                    "Editable Supplier Negotiation Draft (Ready for Sourcing / GQS Review)",
+                    value=agent_out["supplier_email"],
+                    height=225,
+                    key=f"email_draft_{sm['rfq_id']}",
+                )
+            with art_t2:
+                st.text_area(
+                    "Proposal Manager Decision Brief",
+                    value=agent_out["commercial_brief"],
+                    height=200,
+                    key=f"brief_draft_{sm['rfq_id']}",
+                )
+                st.download_button(
+                    label="⬇ Download Commercial Decision Brief (.txt)",
+                    data=agent_out["commercial_brief"].encode("utf-8"),
+                    file_name=f"GQS_AI_Decision_Brief_{sm['rfq_id']}.txt",
+                    mime="text/plain",
+                )
+
+# ==============================================================================
+# TAB 5: GOVERNANCE, AI PRIORITIZATION MATRIX & GLOBAL HUB ADOPTION
 # ==============================================================================
 with tab_gov:
-    st.markdown("### 🤖 AI Use-Case Prioritization & ETO SharePoint Governance Blueprint")
+    st.markdown("### 🛡️ AI Use-Case Prioritization, ETO SharePoint Standards & Global Hub Adoption")
 
     use_cases = pd.DataFrame([
         {
@@ -582,28 +1236,28 @@ with tab_gov:
             "Control_Gate": "Automated quarantine folder for non-compliant filenames + digest alert",
         },
         {
-            "Short_Name": "Proposal Draft Agent",
-            "Use_Case": "LLM Proposal Scope & Technical Terms Drafter",
-            "Value_Score": 9.0,
-            "Effort_Score": 6.8,
-            "Data_Readiness": 6.5,
+            "Short_Name": "AI Triage Copilot",
+            "Use_Case": "EV Repricing & Proposal Scope Drafting Agent",
+            "Value_Score": 9.1,
+            "Effort_Score": 6.4,
+            "Data_Readiness": 7.2,
             "Risk_Level": "Medium",
             "Target_Phase": "Phase 2 (Q2–Q3)",
             "Control_Gate": "Approved clause library RAG only; mandatory Commercial Manager sign-off",
         },
         {
-            "Short_Name": "Win-Prob Pricing AI",
-            "Use_Case": "Dynamic Margin & Win-Probability Optimizer",
+            "Short_Name": "Win-Prob Optimizer",
+            "Use_Case": "Dynamic Margin & Win-Probability ML Engine",
             "Value_Score": 8.4,
             "Effort_Score": 8.2,
-            "Data_Readiness": 5.5,
+            "Data_Readiness": 5.8,
             "Risk_Level": "High",
             "Target_Phase": "Phase 3 (Q4+)",
             "Control_Gate": "Advisory score only after 12+ months of clean Salesforce win/loss history",
         },
     ])
 
-    g1, g2 = st.columns([5.8, 6.2], gap="medium")
+    g1, g2 = st.columns([5.6, 6.4], gap="medium")
     with g1:
         with st.container(border=True):
             st.markdown("**📊 AI Use-Case Prioritization Matrix (Value vs. Effort)**")
@@ -611,12 +1265,12 @@ with tab_gov:
             st.plotly_chart(build_ai_priority_matrix(use_cases), use_container_width=True)
     with g2:
         with st.container(border=True):
-            st.markdown("**🗂️ Controlled AI Backlog & Governance Controls**")
+            st.markdown("**🗂️ Controlled AI Backlog & Governance Gates**")
             st.dataframe(
                 use_cases[["Use_Case", "Target_Phase", "Value_Score", "Effort_Score", "Data_Readiness", "Risk_Level", "Control_Gate"]],
                 use_container_width=True,
                 hide_index=True,
-                height=390,
+                height=395,
             )
 
     st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
@@ -626,15 +1280,20 @@ with tab_gov:
         st.markdown("#### 📁 ETO SharePoint Data Standards & Live Naming Convention Validator")
         st.caption(
             "Standard format: `[REGION]_[EQUIP_CODE]_[RFQ-YYYY-NNNN]_[R##]_[STATUS].[ext]` — "
-            "enables zero-touch Power Query / Power BI ingestion across global GQS hubs."
+            "enables zero-touch Power Query / Power BI ingestion across Espoo, York PA, Sorocaba & Vadodara."
         )
+        if "sp_test_input" not in st.session_state:
+            st.session_state["sp_test_input"] = "EMEA_SAG_RFQ-2026-0412_R02_APPR.xlsx"
+
         v_c1, v_c2 = st.columns([2.5, 2.5], gap="medium")
         with v_c1:
-            test_name = st.text_input(
-                "Test any ETO SharePoint filename:",
-                value="EMEA_SAG_RFQ-2026-0412_R02_APPR.xlsx",
-                help="Try breaking it (e.g. 'Quote 412 final v2.xlsx') to see live governance validation.",
-            )
+            qb1, qb2 = st.columns(2, gap="small")
+            if qb1.button("✅ Load Valid Example", use_container_width=True):
+                st.session_state["sp_test_input"] = "EMEA_SAG_RFQ-2026-0412_R02_APPR.xlsx"
+            if qb2.button("❌ Load Non-Compliant Example", use_container_width=True):
+                st.session_state["sp_test_input"] = "Quote 412 SAG liners final v2.xlsx"
+
+            test_name = st.text_input("Test any ETO SharePoint filename:", key="sp_test_input")
             is_valid, msgs, parsed_meta = validate_eto_filename(test_name)
             if is_valid:
                 st.success("✅ " + msgs[0])
@@ -644,7 +1303,7 @@ with tab_gov:
                 for m in msgs:
                     st.write(f"• {m}")
         with v_c2:
-            st.markdown("**Recommended ETO SharePoint Folder & Ownership Taxonomy**")
+            st.markdown("**Recommended Grinding Services ETO SharePoint Taxonomy**")
             st.code(
                 "Grinding_Services_GQS_Hub/\n"
                 "├── 01_Incoming_RFQs/          # Owner: Regional Sales Ops\n"
@@ -655,6 +1314,78 @@ with tab_gov:
                 language="text",
             )
             st.caption(
-                "🔒 **Security & Privacy Pattern:** In production environments, sensitive identifiers are protected "
-                "using reversible boundary alias masking (HMAC-SHA256), role-based access control, and local-first execution."
+                "🔒 **Security & Privacy Pattern:** Production deployments apply role-based access control (RBAC), "
+                "reversible boundary alias masking (HMAC-SHA256) for external LLM calls, and full Power BI/SharePoint audit logging."
             )
+
+    st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+
+    # Global Hub Adoption Telemetry & 90-Day Enablement Playbook
+    st.markdown("#### 🌍 User Adoption Telemetry & 90-Day Global Enablement Roadmap")
+    ad1, ad2 = st.columns([5.8, 6.2], gap="medium")
+    with ad1:
+        with st.container(border=True):
+            st.markdown("**📈 Quarterly Enablement Trajectory (Compliance & Hours Saved)**")
+            st.caption("Tracks how governance standards, training, and automation scale commercial capacity across Q1–Q4.")
+            st.plotly_chart(build_adoption_progress_chart(q_adopt_df), use_container_width=True)
+    with ad2:
+        with st.container(border=True):
+            st.markdown("**🏢 Global GQS Hub Adoption Scorecard (4 Hubs)**")
+            st.caption("Training completion, active BI adoption, and monthly automated hours saved by location.")
+            st.dataframe(
+                hub_adopt_df,
+                column_config={
+                    "BI_Adoption_Pct": st.column_config.ProgressColumn("BI Adoption", min_value=0, max_value=100, format="%.1f%%"),
+                    "SharePoint_Score_Pct": st.column_config.ProgressColumn("SharePoint Std", min_value=0, max_value=100, format="%.1f%%"),
+                    "Hours_Saved_Mo": st.column_config.NumberColumn("Hours Saved/Mo", format="%d hrs"),
+                },
+                use_container_width=True,
+                hide_index=True,
+                height=215,
+            )
+            st.info(
+                "🏆 **Total Simulated Enablement Impact (Q4 Run-Rate):** **420 commercial hours/month** reclaimed across "
+                "Espoo, York PA, Sorocaba & Vadodara · **95.2%** ETO SharePoint naming compliance · **93.5%** active BI adoption."
+            )
+
+    st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
+    r1, r2, r3 = st.columns(3, gap="small")
+    r1.markdown(
+        '<div class="roadmap-card" style="border-top-color:#2F5CA8;">'
+        '  <div style="font-size:10px;font-weight:800;letter-spacing:0.8px;color:#2F5CA8;">DAYS 1–30 · DATA FOUNDATION</div>'
+        '  <div style="font-size:15px;font-weight:800;color:#0F172A;margin:5px 0 8px 0;">Standards, Taxonomy &amp; Baseline</div>'
+        '  <div style="font-size:12px;color:#334155;line-height:1.55;">'
+        '    • Audit SAP, Salesforce &amp; Excel pricing sources across all 4 GQS hubs<br>'
+        '    • Launch Grinding Services ETO SharePoint folder &amp; naming rules<br>'
+        '    • Publish unified KPI dictionary (Margin, TAT SLA, Win/Loss)<br>'
+        '    • Nominate 1 Regional Data Champion per hub'
+        '  </div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+    r2.markdown(
+        '<div class="roadmap-card" style="border-top-color:#D97706;">'
+        '  <div style="font-size:10px;font-weight:800;letter-spacing:0.8px;color:#B45309;">DAYS 31–60 · CONTROLLED AUTOMATION</div>'
+        '  <div style="font-size:15px;font-weight:800;color:#0F172A;margin:5px 0 8px 0;">PDF Gate &amp; AI Triage Pilot</div>'
+        '  <div style="font-size:12px;color:#334155;line-height:1.55;">'
+        '    • Deploy automated supplier PDF parsing + SAP variance gate<br>'
+        '    • Partner with Digital, AI &amp; IT to validate human-in-the-loop controls<br>'
+        '    • Launch Power BI Pricing, Margin &amp; Repeat-Equipment Lookup Hub<br>'
+        '    • Run pilot workshops with Espoo &amp; York PA pricing specialists'
+        '  </div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+    r3.markdown(
+        '<div class="roadmap-card" style="border-top-color:#0891B2;">'
+        '  <div style="font-size:10px;font-weight:800;letter-spacing:0.8px;color:#0E7490;">DAYS 61–90 · GLOBAL ADOPTION</div>'
+        '  <div style="font-size:15px;font-weight:800;color:#0F172A;margin:5px 0 8px 0;">Scale, Train &amp; Measure ROI</div>'
+        '  <div style="font-size:12px;color:#334155;line-height:1.55;">'
+        '    • Expand training &amp; playbooks to Sorocaba &amp; Vadodara hubs<br>'
+        '    • Track adoption KPIs (active users, turnaround cut, hours saved)<br>'
+        '    • Embed exception feedback loops into monthly GQS governance reviews<br>'
+        '    • Prioritize Phase 2 AI Proposal Drafting backlog with IT/Digital'
+        '  </div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
