@@ -216,6 +216,7 @@ def build_margin_sla_cockpit(df: pd.DataFrame, target_margin: float = 29.0, heig
             orientation="h",
             width=0.34,
             marker=dict(color="#0891B2", line=dict(width=0), cornerradius=5),
+            customdata=agg[["Equipment_Line"]].values.tolist(),
             hoverinfo="skip",
         ),
         row=1,
