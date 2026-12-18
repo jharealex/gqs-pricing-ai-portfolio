@@ -269,7 +269,27 @@ def build_pipeline_status_badge_html(
     won_tot = won_rep + won_eto
     decided_tot = max(1, won_tot + lost_lt + lost_pr)
     win_rate = round(won_tot / decided_tot * 100.0)
-    center_col = "#059669" if win_rate >= 45 else ("#0891B2" if win_rate >= 36 else "#E11D48")
+
+    # Dynamic Center Disc KPI (updates live when any Status pill is clicked!)
+    status_meta = {
+        "Won": (won_tot, "#059669", "#ECFDF5", "#6EE7B7", "#047857"),
+        "Quoted - Open": (quoted, "#0891B2", "#ECFEFF", "#A5F3FC", "#0E7490"),
+        "In Review": (in_rev, "#CA8A04", "#FEFCE8", "#FDE047", "#854D0E"),
+        "Lost - Price": (lost_pr, "#E11D48", "#FFF1F2", "#FECDD3", "#BE123C"),
+        "Lost - Lead Time": (lost_lt, "#D97706", "#FFFBEB", "#FDE68A", "#B45309"),
+    }
+    if active_bucket in status_meta:
+        sel_cnt, center_col, pill_bg, pill_bd, pill_fg = status_meta[active_bucket]
+        sel_pct = round(sel_cnt / max(1, tot) * 100.0, 1)
+        center_pct_txt = f"{sel_pct:.1f}%"
+        center_frac_txt = f"{sel_cnt:,} / {tot:,} RFQs"
+        center_sub_txt = "Share of Pipeline"
+    else:
+        center_col = "#059669" if win_rate >= 45 else ("#0891B2" if win_rate >= 36 else "#E11D48")
+        pill_bg, pill_bd, pill_fg = "#ECFDF5", "#6EE7B7", "#047857"
+        center_pct_txt = f"{win_rate}%"
+        center_frac_txt = f"{won_tot:,} / {decided_tot:,} Won"
+        center_sub_txt = "Decided Win Rate"
 
     # Map clicked pill status -> its parent donut group for Power BI cross-highlighting
     bucket_to_group = {
@@ -399,6 +419,7 @@ def build_pipeline_status_badge_html(
     position: absolute; z-index: 2; width: 230px; height: 230px;
     display: flex; align-items: center; justify-content: center; pointer-events: none;
   }}
+
   .center-disc {{
     position: absolute; width: 152px; height: 152px; border-radius: 50%;
     background: #FFFFFF; border: 1.5px solid #E2E8F0;
@@ -407,14 +428,14 @@ def build_pipeline_status_badge_html(
     text-align: center; padding: 8px;
   }}
   .c-pct {{
-    font-family: 'JetBrains Mono', monospace; font-size: 34px; font-weight: 700;
-    color: {center_col}; line-height: 1.0; letter-spacing: -1.2px;
+    font-family: 'JetBrains Mono', monospace; font-size: 30px; font-weight: 700;
+    color: {center_col}; line-height: 1.0; letter-spacing: -1px;
   }}
   .c-frac {{ font-size: 11px; font-weight: 800; color: #1E293B; margin-top: 4px; }}
   .c-scope {{ font-size: 9.8px; color: #64748B; margin-top: 2px; }}
   .c-lead-pill {{
-    margin-top: 6px; font-size: 9.2px; font-weight: 800; color: #047857;
-    background: #ECFDF5; border: 1px solid #6EE7B7; border-radius: 999px;
+    margin-top: 6px; font-size: 9.2px; font-weight: 800; color: {pill_fg};
+    background: {pill_bg}; border: 1px solid {pill_bd}; border-radius: 999px;
     padding: 2.5px 9px; max-width: 138px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }}
 </style>
@@ -428,9 +449,9 @@ def build_pipeline_status_badge_html(
     <div class="donut-fg">
       <svg width="230" height="230" viewBox="0 0 230 230">{''.join(arcs_svg)}</svg>
       <div class="center-disc">
-        <div class="c-pct">{win_rate}%</div>
-        <div class="c-frac">{won_tot} / {decided_tot} Won</div>
-        <div class="c-scope">Decided Win Rate</div>
+        <div class="c-pct">{center_pct_txt}</div>
+        <div class="c-frac">{center_frac_txt}</div>
+        <div class="c-scope">{center_sub_txt}</div>
         <div class="c-lead-pill">{pill_text}</div>
       </div>
     </div>
