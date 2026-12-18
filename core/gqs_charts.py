@@ -16,6 +16,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 
 PALETTE = {
@@ -124,286 +125,234 @@ def _base_layout(height: int, margin: dict | None = None) -> dict:
     )
 
 
-def build_margin_sla_cockpit(df: pd.DataFrame, target_margin: float = 29.0, height: int = 490) -> go.Figure:
+def build_margin_sla_cockpit(df: pd.DataFrame, target_margin: float = 29.0, height: int = 445) -> go.Figure:
     """
-    Signature Soft-Glass Executive Cockpit:
-      - Alternating product-family background zones with top grey family pills
-      - Soft translucent stacked outcome bars (Cyan -> Mint -> Yellow -> Apricot -> Peach -> Coral)
-      - Crisp white bar dividers, dark centered slice counts, and bold total caps
-      - Smooth #06B6D4 Cyan Gross Margin % spline wave with soft cyan under-fill
-      - Collision-aware boxed % callout pills (with subtle pointer arrows when lifted)
-      - Dotted Cyan Target line + top-right portfolio summary badge
+    Modern 2-Panel Synchronized Executive Commercial Cockpit:
+      - Left Panel: Layered Bullet Bars showing Total Quoted Pipeline (€M) vs. Won Revenue (€M)
+      - Right Panel: Diverging Margin Variance Lollipop vs. Target Benchmark (%)
+      Zero overlapping labels, zero dual-axis clutter, reacts live to What-If Cost Shock sliders.
     """
     if df.empty:
         return go.Figure()
 
     work = df.copy()
-    work["Outcome_Bucket"] = np.where(
-        (work["Status"] == "Won") & (work["Quote_Type"] == "Repeat Equipment"),
-        "Won (Repeat)",
-        np.where(
-            (work["Status"] == "Won") & (work["Quote_Type"] == "ETO Custom"),
-            "Won (ETO)",
-            work["Status"].astype(str),
-        ),
-    )
+    work["Won_EUR"] = np.where(work["Status"] == "Won", work["Total_Quote_EUR"], 0.0)
 
-    bucket_names = [b[0] for b in COCKPIT_BUCKETS]
-    piv = (
-        work.groupby(["Equipment_Line", "Outcome_Bucket"])
-        .size()
-        .unstack(fill_value=0)
-        .reset_index()
-    )
-    for b_name in bucket_names:
-        if b_name not in piv.columns:
-            piv[b_name] = 0
-
-    meta_agg = (
+    agg = (
         work.groupby("Equipment_Line", as_index=False)
         .agg(
             Equip_Code=("Equip_Code", "first"),
             Total_Quotes=("RFQ_ID", "count"),
-            Avg_Margin=("Gross_Margin_Pct", "mean"),
             Pipeline_MEUR=("Total_Quote_EUR", lambda s: s.sum() / 1e6),
+            Won_MEUR=("Won_EUR", lambda s: s.sum() / 1e6),
+            Avg_Margin=("Gross_Margin_Pct", "mean"),
+            Avg_TAT=("Turnaround_Days", "mean"),
         )
+        .sort_values("Pipeline_MEUR", ascending=True)  # ascending so largest appears at TOP
+        .reset_index(drop=True)
     )
-    chart_df = pd.merge(meta_agg, piv, on="Equipment_Line", how="left")
-    chart_df["Family"] = chart_df["Equipment_Line"].map(lambda e: PRODUCT_FAMILY_MAP.get(e, ("OTHER", 99))[0])
-    chart_df["_sort"] = chart_df["Equipment_Line"].map(lambda e: PRODUCT_FAMILY_MAP.get(e, ("OTHER", 99))[1])
-    chart_df = chart_df.sort_values(["_sort", "Equipment_Line"]).reset_index(drop=True)
+    agg["Margin_Delta"] = (agg["Avg_Margin"] - target_margin).round(1)
+    agg["Win_Share_Pct"] = np.where(
+        agg["Pipeline_MEUR"] > 0, (agg["Won_MEUR"] / agg["Pipeline_MEUR"] * 100.0).round(0), 0.0
+    )
 
-    n_b = len(chart_df)
-    x_idx = list(range(n_b))
-    equip_names = chart_df["Equipment_Line"].tolist()
-    codes = chart_df["Equip_Code"].tolist()
-    x_labels = [
-        f"<b>{name}</b><br><span style='color:#64748B; font-size:11px;'>{code}</span>"
-        for name, code in zip(equip_names, codes)
+    y_idx = list(range(len(agg)))
+    y_labels = [
+        f"<b>{r['Equipment_Line']}</b><br>"
+        f"<span style='color:#64748B;font-size:10.5px;'>{r['Equip_Code']} · {int(r['Total_Quotes'])} RFQs · {r['Avg_TAT']:.1f}d TAT</span>"
+        for _, r in agg.iterrows()
     ]
 
-    margins = chart_df["Avg_Margin"].round(1).tolist()
-    tot_vals = chart_df["Total_Quotes"].astype(int).tolist()
-    pipe_vals = chart_df["Pipeline_MEUR"].round(2).tolist()
-
-    max_quotes = max(tot_vals) if tot_vals else 10
-    y2_max = max(10.0, float(max_quotes) * 1.32)
-    y1_max = 48.0
-
-    fig = go.Figure()
-
-    # 1. Alternating Product-Family Background Bands + Top Grey Pills
-    fam_list = chart_df["Family"].tolist()
-    groups: list[tuple[str, int, int]] = []
-    if fam_list:
-        g_start = 0
-        for i in range(1, len(fam_list)):
-            if fam_list[i] != fam_list[i - 1]:
-                groups.append((fam_list[g_start], g_start, i - 1))
-                g_start = i
-        groups.append((fam_list[g_start], g_start, len(fam_list) - 1))
-
-    for g_idx, (fam_name, s_i, e_i) in enumerate(groups):
-        if g_idx % 2 == 1:
-            fig.add_vrect(
-                x0=s_i - 0.48,
-                x1=e_i + 0.48,
-                fillcolor="rgba(241, 245, 249, 0.58)",
-                layer="below",
-                line_width=0,
-            )
-        if g_idx > 0:
-            fig.add_vline(x=s_i - 0.5, line_width=1.1, line_dash="dot", line_color="#CBD5E1")
-        fig.add_annotation(
-            x=(s_i + e_i) / 2.0,
-            y=45.6,
-            xref="x",
-            yref="y",
-            text=f"<b>{fam_name}</b>",
-            showarrow=False,
-            font=dict(size=10, color="#475569", family=FONT_FAMILY),
-            bgcolor="rgba(226, 232, 240, 0.72)",
-            borderpad=4,
-        )
-
-    # 2. Soft-Glass Stacked Outcome Bars (yaxis="y2") with Collision-Dodged Inside Counts
-    min_visible_slice = max(3, int(max_quotes * 0.06))
-    running_bottom = np.zeros(n_b, dtype=float)
-    dodged_slice_annotations: list[tuple[int, float, str, str]] = []
-    occupied_label_ys: list[list[float]] = [[] for _ in range(n_b)]
-
-    for bucket_name, rgba_fill, txt_hex in COCKPIT_BUCKETS:
-        vals = chart_df[bucket_name].values.astype(float)
-        if vals.sum() == 0:
-            continue
-
-        bar_texts = []
-        for xi, (v, btm, m_pct) in enumerate(zip(vals, running_bottom, margins)):
-            slice_h_y1 = (v / y2_max) * y1_max
-            if v < min_visible_slice or slice_h_y1 < 3.0:
-                bar_texts.append("")
-                continue
-
-            slice_mid_y1 = ((btm + v / 2.0) / y2_max) * y1_max
-            if abs(m_pct - slice_mid_y1) < 3.6:
-                bar_texts.append("")
-                alt_y2 = (btm + v * 0.25) if m_pct >= slice_mid_y1 else (btm + v * 0.75)
-                alt_y1 = (alt_y2 / y2_max) * y1_max
-                if slice_h_y1 >= 4.2 and abs(m_pct - alt_y1) >= 2.6:
-                    dodged_slice_annotations.append((xi, alt_y2, f"<b>{int(v)}</b>", txt_hex))
-                    occupied_label_ys[xi].append(alt_y1)
-            else:
-                bar_texts.append(f"<b>{int(v)}</b>")
-                occupied_label_ys[xi].append(slice_mid_y1)
-
-        fig.add_trace(
-            go.Bar(
-                name=bucket_name,
-                x=x_idx,
-                y=vals,
-                yaxis="y2",
-                width=0.54,
-                marker=dict(color=rgba_fill, line=dict(color="#FFFFFF", width=1.15)),
-                text=bar_texts,
-                textposition="inside",
-                insidetextanchor="middle",
-                textangle=0,
-                constraintext="none",
-                textfont=dict(color=txt_hex, size=11, family=FONT_FAMILY),
-                customdata=[[e, bucket_name] for e in equip_names],
-                hovertemplate="<b>%{customdata[0]}</b> · <b>%{customdata[1]}</b><br>Volume: <b>%{y:,} quotes</b><extra></extra>",
-            )
-        )
-        running_bottom += vals
-
-    for xi, alt_y2, txt_html, txt_c in dodged_slice_annotations:
-        fig.add_annotation(
-            x=xi,
-            y=alt_y2,
-            xref="x",
-            yref="y2",
-            text=txt_html,
-            showarrow=False,
-            font=dict(size=11, color=txt_c, family=FONT_FAMILY),
-        )
-
-    # 3. Dotted Cyan Target Line
-    fig.add_hline(
-        y=target_margin,
-        line_dash="dot",
-        line_color="rgba(8, 145, 178, 0.55)",
-        line_width=1.4,
-        annotation_text=f"<b>{target_margin:.0f}% Target</b>",
-        annotation_position="top right",
-        annotation_font=dict(size=10.5, color="#0E7490"),
+    fig = make_subplots(
+        rows=1,
+        cols=2,
+        shared_yaxes=True,
+        horizontal_spacing=0.07,
+        column_widths=[0.50, 0.50],
+        subplot_titles=(
+            "<b>QUOTED PIPELINE VS. WON VALUE (€M)</b>",
+            f"<b>GROSS MARGIN % VS. {target_margin:.0f}% TARGET</b>",
+        ),
     )
 
-    # 4. Smooth Cyan Margin % Wave Line + Subtle Soft-Cyan Area Fill
-    marker_colors = [_margin_tier_style(v, target_margin)[0] for v in margins]
+    # ── LEFT PANEL: LAYERED PIPELINE vs WON BULLET BARS ──────────────────────
+    max_pipe = max(float(agg["Pipeline_MEUR"].max()), 1.0)
+
+    fig.add_trace(
+        go.Bar(
+            name="Total Quoted Pipeline (€M)",
+            y=y_idx,
+            x=agg["Pipeline_MEUR"].round(2).tolist(),
+            orientation="h",
+            width=0.58,
+            marker=dict(
+                color="rgba(49, 76, 168, 0.14)",
+                line=dict(color="rgba(49, 76, 168, 0.30)", width=1.1),
+                cornerradius=6,
+            ),
+            text=[
+                f" <b>€{p:.1f}M</b> <span style='color:#0E7490;font-size:10.5px;'>(€{w:.1f}M won)</span>"
+                for p, w in zip(agg["Pipeline_MEUR"], agg["Won_MEUR"])
+            ],
+            textposition="outside",
+            cliponaxis=False,
+            textfont=dict(size=11.5, color=PALETTE["ink"], family=FONT_FAMILY),
+            customdata=agg[["Equipment_Line", "Total_Quotes", "Won_MEUR", "Win_Share_Pct"]].values.tolist(),
+            hovertemplate=(
+                "<b>%{customdata[0]}</b><br>"
+                "Total Pipeline: <b>€%{x:.2f}M</b> (%{customdata[1]} RFQs)<br>"
+                "Won Value: <b>€%{customdata[2]:.2f}M</b> (%{customdata[3]:.0f}% of € value)<extra></extra>"
+            ),
+        ),
+        row=1,
+        col=1,
+    )
+
+    fig.add_trace(
+        go.Bar(
+            name="Won Commercial Value (€M)",
+            y=y_idx,
+            x=agg["Won_MEUR"].round(2).tolist(),
+            orientation="h",
+            width=0.34,
+            marker=dict(color="#0891B2", line=dict(width=0), cornerradius=5),
+            hoverinfo="skip",
+        ),
+        row=1,
+        col=1,
+    )
+
+    # ── RIGHT PANEL: DIVERGING MARGIN VARIANCE LOLLIPOP ──────────────────────
+    min_m = min(float(agg["Avg_Margin"].min()), target_margin - 4.0)
+    max_m = max(float(agg["Avg_Margin"].max()), target_margin + 4.0)
+    x2_min = max(0.0, min_m - 6.8)
+    x2_max = min(50.0, max_m + 7.2)
+
+    # Subtle target performance zones
+    fig.add_vrect(
+        x0=target_margin, x1=x2_max, fillcolor="rgba(16, 185, 129, 0.06)",
+        line_width=0, layer="below", row=1, col=2,
+    )
+    fig.add_vrect(
+        x0=x2_min, x1=max(x2_min, target_margin - 2.0), fillcolor="rgba(225, 29, 72, 0.035)",
+        line_width=0, layer="below", row=1, col=2,
+    )
+    fig.add_vline(
+        x=target_margin, line_dash="dash", line_color="#314CA8", line_width=1.8, row=1, col=2,
+    )
+
+    tier_cols = [_margin_tier_style(m, target_margin)[0] for m in agg["Avg_Margin"]]
+    # Use clean emerald for on-track lollipop stems
+    stem_cols = [
+        "#10B981" if m >= target_margin else ("#F59E0B" if m >= target_margin - 2.0 else "#E11D48")
+        for m in agg["Avg_Margin"]
+    ]
+
+    # Horizontal stems anchored at target_margin
+    fig.add_trace(
+        go.Bar(
+            name="Margin Gap vs. Target",
+            y=y_idx,
+            x=agg["Margin_Delta"].tolist(),
+            base=[target_margin] * len(agg),
+            orientation="h",
+            width=0.14,
+            marker=dict(color=stem_cols, opacity=0.82, cornerradius=4),
+            hoverinfo="skip",
+            showlegend=False,
+        ),
+        row=1,
+        col=2,
+    )
+
+    # Crisp lollipop endpoint dots
     fig.add_trace(
         go.Scatter(
             name="Avg Gross Margin %",
-            x=x_idx,
-            y=margins,
-            yaxis="y",
-            mode="lines+markers",
-            line=dict(color="#06B6D4", width=3.5, shape="spline", smoothing=0.72),
-            fill="tozeroy",
-            fillcolor="rgba(6, 182, 212, 0.08)",
-            marker=dict(size=10, color=marker_colors, line=dict(color="#FFFFFF", width=2.2)),
-            customdata=[[e, t, p] for e, t, p in zip(equip_names, tot_vals, pipe_vals)],
+            y=y_idx,
+            x=agg["Avg_Margin"].round(1).tolist(),
+            mode="markers",
+            marker=dict(size=15, color=stem_cols, line=dict(color="#FFFFFF", width=2.4)),
+            customdata=agg[["Equipment_Line", "Margin_Delta", "Pipeline_MEUR"]].values.tolist(),
             hovertemplate=(
-                "<b>%{customdata[0]}</b> · Avg Gross Margin: <b>%{y:.1f}%</b><br>"
-                "Total Quotes: <b>%{customdata[1]:,}</b> · Pipeline: <b>EUR %{customdata[2]:.2f}M</b><extra></extra>"
+                "<b>%{customdata[0]}</b><br>"
+                "Avg Gross Margin: <b>%{x:.1f}%</b> (<b>%{customdata[1]:+.1f} pts</b> vs Target)<br>"
+                "Pipeline: <b>€%{customdata[2]:.2f}M</b><extra></extra>"
             ),
-        )
-    )
-
-    # 5. Boxed Tier-Colored % Pills (with Pointer Arrows When Lifted) + Total Count Caps
-    arrow_rgba_map = {
-        "#0891B2": "rgba(8, 145, 178, 0.30)",
-        "#D97706": "rgba(217, 119, 6, 0.32)",
-        "#E11D48": "rgba(225, 29, 72, 0.30)",
-    }
-
-    for xi, (m_pct, tot_v) in enumerate(zip(margins, tot_vals)):
-        p_col, p_bg, p_bd, _ = _margin_tier_style(m_pct, target_margin)
-        bar_top_y1 = (float(tot_v) / y2_max) * y1_max
-        cap_y1 = bar_top_y1 + 1.8
-        default_pill_y1 = m_pct + 3.2
-
-        hits_inside = any(abs(default_pill_y1 - ly) < 4.5 for ly in occupied_label_ys[xi])
-        hits_cap = abs(default_pill_y1 - cap_y1) < 4.5
-        dot_hits_cap = abs(m_pct - cap_y1) < 2.2
-        can_lift = (bar_top_y1 + 4.8) <= 44.2
-
-        if (hits_inside or hits_cap) and can_lift:
-            lifted_y1 = min(43.5, max(bar_top_y1 + 5.2, m_pct + 5.5))
-            fig.add_annotation(
-                x=xi, y=m_pct, xref="x", yref="y", ax=xi, ay=lifted_y1, axref="x", ayref="y",
-                text=f"<b>{m_pct:.1f}%</b>",
-                showarrow=True, arrowhead=2, arrowsize=0.85, arrowwidth=1.2,
-                arrowcolor=arrow_rgba_map.get(p_col, "rgba(100, 116, 139, 0.28)"),
-                standoff=5, startstandoff=3,
-                font=dict(size=11, color=p_col, family=FONT_FAMILY),
-                bgcolor=p_bg, bordercolor=p_bd, borderwidth=1.3, borderpad=4,
-            )
-        else:
-            fig.add_annotation(
-                x=xi, y=m_pct, xref="x", yref="y", yshift=18,
-                text=f"<b>{m_pct:.1f}%</b>", showarrow=False,
-                font=dict(size=11, color=p_col, family=FONT_FAMILY),
-                bgcolor=p_bg, bordercolor=p_bd, borderwidth=1.3, borderpad=4,
-            )
-
-        if not dot_hits_cap:
-            fig.add_annotation(
-                x=xi, y=tot_v, xref="x", yref="y2", yshift=10,
-                text=f"<b>{int(tot_v)}</b>", showarrow=False,
-                font=dict(size=10.5, color="#334155", family=FONT_FAMILY),
-                bgcolor="rgba(255, 255, 255, 0.88)", borderpad=1,
-            )
-
-    # 6. Top-Right Overall Portfolio Margin Summary Badge
-    overall_margin = float(work["Gross_Margin_Pct"].mean()) if not work.empty else 0.0
-    b_col, b_bg, b_bd, b_lbl = _margin_tier_style(overall_margin, target_margin)
-    fig.add_annotation(
-        xref="paper", yref="paper", x=0.99, y=1.14,
-        text=(
-            f"<span style='font-size:9.5px; font-weight:800; color:{b_col};'>● {b_lbl}</span><br>"
-            f"<span style='font-size:15px; font-weight:800; color:{b_col};'>{overall_margin:.1f}%</span> "
-            f"<span style='font-size:10px; color:#64748B;'>Avg Gross Margin</span>"
+            showlegend=False,
         ),
-        showarrow=False, align="right", font=dict(family=FONT_FAMILY),
-        bgcolor=b_bg, bordercolor=b_bd, borderwidth=1.4, borderpad=6,
+        row=1,
+        col=2,
     )
+
+    # Smart non-overlapping value pills placed AWAY from the vertical Target line
+    for xi, (m_val, d_val, scol) in enumerate(zip(agg["Avg_Margin"], agg["Margin_Delta"], stem_cols)):
+        is_above = d_val >= 0
+        bg_c = "#ECFDF5" if m_val >= target_margin else ("#FFFBEB" if m_val >= target_margin - 2.0 else "#FFF1F2")
+        bd_c = "#A7F3D0" if m_val >= target_margin else ("#FDE68A" if m_val >= target_margin - 2.0 else "#FECDD3")
+        txt_c = "#047857" if m_val >= target_margin else ("#B45309" if m_val >= target_margin - 2.0 else "#BE123C")
+        fig.add_annotation(
+            x=float(m_val),
+            y=xi,
+            xref="x2",
+            yref="y2",
+            xanchor="left" if is_above else "right",
+            xshift=13 if is_above else -13,
+            text=f"<b>{m_val:.1f}%</b> <span style='font-size:10px;'>({d_val:+.1f})</span>",
+            showarrow=False,
+            font=dict(size=11, color=txt_c, family=FONT_FAMILY),
+            bgcolor=bg_c,
+            bordercolor=bd_c,
+            borderwidth=1.2,
+            borderpad=4,
+        )
+
+    # Clean subplot header styling
+    for ann in fig.layout.annotations:
+        if "QUOTED PIPELINE" in ann.text or "GROSS MARGIN" in ann.text:
+            ann.font = dict(size=11, color="#475569", family=FONT_FAMILY)
+            ann.yshift = 8
 
     fig.update_layout(
-        **_base_layout(height=height, margin=dict(l=55, r=30, t=92, b=36)),
-        barmode="stack",
+        **_base_layout(height=height, margin=dict(l=14, r=24, t=64, b=34)),
+        barmode="overlay",
         hovermode="closest",
         legend=dict(
-            orientation="h", yanchor="bottom", y=1.04, xanchor="left", x=0.0,
+            orientation="h", yanchor="bottom", y=1.08, xanchor="left", x=0.0,
             font=dict(size=11, color="#334155"),
             bgcolor="rgba(255,255,255,0.92)", bordercolor="#E2E8F0", borderwidth=1,
         ),
-        xaxis=dict(
-            tickmode="array", tickvals=x_idx, ticktext=x_labels,
-            showgrid=False, linecolor="#CBD5E1", zeroline=False,
-            tickfont=dict(size=11.5, color="#0F172A", family=FONT_FAMILY),
-        ),
         yaxis=dict(
-            title=dict(text="Avg Gross Margin (%)", font=dict(color="#64748B", size=11.5)),
-            range=[0, y1_max], tickvals=[0, 10, 20, 30, 40], ticktext=["0%", "10%", "20%", "30%", "40%"],
-            showgrid=False, zeroline=True, zerolinecolor="rgba(148, 163, 184, 0.45)", zerolinewidth=1.2,
-            tickfont=dict(size=11, color="#475569"),
+            tickmode="array",
+            tickvals=y_idx,
+            ticktext=y_labels,
+            showgrid=False,
+            zeroline=False,
+            tickfont=dict(size=11.5, color=PALETTE["ink"], family=FONT_FAMILY),
         ),
-        yaxis2=dict(
-            overlaying="y", side="right", showticklabels=False, showgrid=False, zeroline=False, range=[0, y2_max],
+        xaxis=dict(
+            title=dict(text="Commercial Value (€ Millions)", font=dict(size=10.5, color="#64748B")),
+            range=[0, max_pipe * 1.44],
+            showgrid=True,
+            gridcolor=PALETTE["grid"],
+            zeroline=True,
+            zerolinecolor="#CBD5E1",
+            ticksuffix="M",
+            tickprefix="€",
+            tickfont=dict(size=10.5, color="#475569"),
         ),
+        xaxis2=dict(
+            title=dict(text=f"Gross Margin % (Dashed Line = {target_margin:.0f}% Target)", font=dict(size=10.5, color="#64748B")),
+            range=[x2_min, x2_max],
+            showgrid=True,
+            gridcolor=PALETTE["grid"],
+            zeroline=False,
+            ticksuffix="%",
+            tickfont=dict(size=10.5, color="#475569"),
+        ),
+        yaxis2=dict(showgrid=False, zeroline=False, showticklabels=False),
     )
     return fig
-
 
 def build_win_loss_trend(df: pd.DataFrame, height: int = 415) -> go.Figure:
     """
