@@ -812,6 +812,9 @@ def build_adoption_progress_chart(quarterly_df: pd.DataFrame, height: int = 365)
         legend=dict(orientation="h", yanchor="bottom", y=1.04, xanchor="left", x=0.0, font=dict(size=10.8)),
         xaxis=dict(showgrid=False, linecolor="#CBD5E1"),
         yaxis=dict(title="Commercial Hours Saved / Mo", range=[0, 520], showgrid=True, gridcolor=PALETTE["grid"]),
-        yaxis2=dict(title="Compliance & Adoption (%)", overlaying="y", side="right", range=[40, 108], ticksuffix="%", showgrid=False),
+        yaxis2=dict(
+            title="Compliance & Adoption (%)", overlaying="y", side="right",
+            range=[40, 108], tickvals=[40, 55, 70, 85, 100], ticksuffix="%", showgrid=False,
+        ),
     )
     return fig
