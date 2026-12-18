@@ -87,32 +87,52 @@ st.markdown(
         background: linear-gradient(180deg, #F5F7FF 0%, #FFFFFF 34%, #F8FAFC 100%) !important;
         border-right: 1px solid #DCE5F2 !important;
     }
-    [data-testid="stSidebar"] .block-container {
+    section[data-testid="stSidebar"] .block-container,
+    section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
         padding-top: 1.4rem !important;
+        padding-left: 1.15rem !important;
+        padding-right: 1.15rem !important;
     }
     [data-testid="stSidebar"] [data-baseweb="select"] > div {
         background-color: #FFFFFF !important;
-        border: 1px solid #D5E0F0 !important;
+        border: 1px solid #E2E8F0 !important;
         border-radius: 10px !important;
     }
     [data-testid="stSidebar"] [data-baseweb="select"] > div:focus-within {
-        border-color: #3B82C4 !important;
-        box-shadow: 0 0 0 2px rgba(59, 130, 196, 0.16) !important;
+        border-color: #E11D48 !important;
+        box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.14) !important;
     }
-    /* Replace Default Red Multiselect Tags with Soft Indigo-Cerulean Pills */
-    [data-baseweb="tag"] {
-        background: #EEF2FF !important;
-        border: 1px solid #C7D2FE !important;
-        color: #1E3A8A !important;
+    /* Executive Rose-Red Filter Chips (Harmonized with Dashboard #E11D48 Rose Palette) */
+    section[data-testid="stSidebar"] span[data-baseweb="tag"],
+    [data-testid="stMultiSelect"] span[data-baseweb="tag"] {
+        background: #FFE4E6 !important;
+        border: 1px solid #FDA4AF !important;
+        color: #9F1239 !important;
         border-radius: 8px !important;
-        font-weight: 600 !important;
+        font-weight: 700 !important;
+        transition: all 0.15s ease;
     }
-    [data-baseweb="tag"] span {
-        color: #1E3A8A !important;
+    section[data-testid="stSidebar"] span[data-baseweb="tag"] span,
+    [data-testid="stMultiSelect"] span[data-baseweb="tag"] span {
+        color: #9F1239 !important;
     }
-    [data-baseweb="tag"] svg {
-        fill: #314CA8 !important;
-        color: #314CA8 !important;
+    section[data-testid="stSidebar"] span[data-baseweb="tag"] svg,
+    [data-testid="stMultiSelect"] span[data-baseweb="tag"] svg {
+        fill: #E11D48 !important;
+        color: #E11D48 !important;
+    }
+    section[data-testid="stSidebar"] span[data-baseweb="tag"]:hover,
+    [data-testid="stMultiSelect"] span[data-baseweb="tag"]:hover {
+        background: #E11D48 !important;
+        border-color: #BE123C !important;
+        color: #FFFFFF !important;
+    }
+    section[data-testid="stSidebar"] span[data-baseweb="tag"]:hover span,
+    section[data-testid="stSidebar"] span[data-baseweb="tag"]:hover svg,
+    [data-testid="stMultiSelect"] span[data-baseweb="tag"]:hover span,
+    [data-testid="stMultiSelect"] span[data-baseweb="tag"]:hover svg {
+        color: #FFFFFF !important;
+        fill: #FFFFFF !important;
     }
     /* Match Slider Thumb & Radio Accent to Command Header */
     [data-testid="stSlider"] [role="slider"] {
