@@ -1245,6 +1245,19 @@ with tab_gov:
             is_valid, msgs, parsed_meta = validate_eto_filename(test_name)
             if is_valid:
                 st.success("✅ " + msgs[0])
+                meta_chips = "".join(
+                    f'<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-left:3px solid #10B981;'
+                    f'border-radius:10px;padding:8px 11px;">'
+                    f'<div style="font-size:9.5px;font-weight:800;letter-spacing:0.6px;color:#64748B;text-transform:uppercase;">{k}</div>'
+                    f'<div style="font-family:\'JetBrains Mono\',monospace;font-size:13px;font-weight:700;color:#0F172A;margin-top:2px;">{v}</div>'
+                    f'</div>'
+                    for k, v in parsed_meta.items()
+                )
+                st.markdown(
+                    f'<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px;">'
+                    f'{meta_chips}</div>',
+                    unsafe_allow_html=True,
+                )
                 st.json(parsed_meta)
             else:
                 st.error("❌ Non-Compliant Filename — Blocked from Master BI Ingestion")
