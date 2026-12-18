@@ -4,7 +4,7 @@ Automated Supplier Quote PDF Extraction, Multi-Source Reconciliation & Audit Exc
 Demonstrates production-grade GQS automation:
   1. Multi-engine PDF extraction (pdfplumber primary + pypdf fallback)
   2. Cross-check against SAP Baseline Costing & Historical Pricing Reference
-  3. Automated Control Gates (Cost Variance > +8%, Margin Floor < 24%, Lead-Time Slip)
+  3. Automated Control Gates (Cost Variance >= +8%, Margin Floor < 24%, Lead-Time Slip)
   4. Human-in-the-Loop Approval Table + Color-Coded Reconciliation Audit Excel (.xlsx)
 """
 from __future__ import annotations
@@ -68,6 +68,7 @@ def parse_supplier_quote_pdfs(pdf_items: list[tuple[str, bytes]]) -> pd.DataFram
         date_iss = _rx_val(text, r"Date\s*Issued\s*:\s*([0-9]{1,2}/[0-9]{1,2}/[0-9]{2,4})")
         valid_to = _rx_val(text, r"Valid\s*Until\s*:\s*([0-9]{1,2}/[0-9]{1,2}/[0-9]{2,4})")
         region = _rx_val(text, r"Region\s*:\s*([^\n]+)")
+        hub = _rx_val(text, r"GQS\s*Hub\s*:\s*([^\n]+)")
         client = _rx_val(text, r"End\s*Customer\s*:\s*([^\n]+)")
         equipment = _rx_val(text, r"Equipment\s*Line\s*:\s*([^\n]+)")
         incoterms = _rx_val(text, r"Delivery\s*Terms\s*:\s*([^\n]+)")
@@ -93,6 +94,7 @@ def parse_supplier_quote_pdfs(pdf_items: list[tuple[str, bytes]]) -> pd.DataFram
             "RFQ Reference": rfq_ref or "UNMATCHED",
             "Supplier": supplier or "Unknown Supplier",
             "Region": region or "EMEA",
+            "GQS Hub": hub or "Espoo, FI",
             "End Customer": client or "Unassigned",
             "Equipment Line": equipment or "Unclassified",
             "Qty": qty,
@@ -141,16 +143,22 @@ def reconcile_quotes_with_sap(
         new_cost = float(r["Quoted Unit Cost (EUR)"])
         cost_delta_pct = ((new_cost - sap_base) / sap_base * 100.0) if sap_base > 0 else 0.0
 
-        # Check projected margin if historical list price for this equipment line is held constant
         existing_rfq = rfq_lookup.get(rfq_id, {})
         if existing_rfq.get("Equipment_Line") == equip and existing_rfq.get("Quoted_Unit_Price_EUR"):
             existing_price = float(existing_rfq["Quoted_Unit_Price_EUR"])
         else:
-            eq_prices = gqs_df.loc[gqs_df["Equipment_Line"] == equip, "Quoted_Unit_Price_EUR"] if not gqs_df.empty else pd.Series(dtype=float)
-            existing_price = float(eq_prices.median()) if not eq_prices.empty else float(sap_base / (1.0 - target_m / 100.0))
+            eq_prices = (
+                gqs_df.loc[gqs_df["Equipment_Line"] == equip, "Quoted_Unit_Price_EUR"]
+                if not gqs_df.empty
+                else pd.Series(dtype=float)
+            )
+            existing_price = (
+                float(eq_prices.median())
+                if not eq_prices.empty
+                else float(sap_base / (1.0 - target_m / 100.0))
+            )
         proj_margin_pct = ((existing_price - new_cost) / existing_price * 100.0) if existing_price > 0 else 0.0
 
-        # Recommended repriced customer unit price to protect target margin
         rec_price = round(new_cost / (1.0 - target_m / 100.0), 2)
         lead_slip = int(r["Lead Time (Weeks)"]) - base_lead
 
@@ -174,6 +182,7 @@ def reconcile_quotes_with_sap(
         diff_rows.append({
             "Approve?": auto_approve,
             "Control Gate": gate_status,
+            "GQS Hub": r.get("GQS Hub", "Espoo, FI"),
             "Quote No": r["Quote No"],
             "RFQ Reference": rfq_id,
             "Supplier": r["Supplier"],
@@ -237,7 +246,11 @@ def build_reconciliation_excel_bytes(
                         cell.font = ok_font
 
         for ci, col_name in enumerate(cols, start=1):
-            max_len = max([len(str(col_name))] + [len(str(v)) for v in df[col_name].head(100)]) if not df.empty else len(str(col_name))
+            max_len = (
+                max([len(str(col_name))] + [len(str(v)) for v in df[col_name].head(100)])
+                if not df.empty
+                else len(str(col_name))
+            )
             ws.column_dimensions[get_column_letter(ci)].width = min(38, max(13, max_len + 4))
         ws.freeze_panes = "A2"
         if cols:
@@ -249,12 +262,18 @@ def build_reconciliation_excel_bytes(
     approved_cnt = int(gate_df["Approve?"].sum()) if (not gate_df.empty and "Approve?" in gate_df.columns) else 0
     flagged_cnt = int(gate_df["Control Gate"].str.contains("REVIEW", na=False).sum()) if not gate_df.empty else 0
     audit_df = pd.DataFrame([
-        {"Audit Parameter": "Export Timestamp (UTC)", "Value": dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")},
+        {
+            "Audit Parameter": "Export Timestamp (UTC)",
+            "Value": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        },
         {"Audit Parameter": "Data Classification", "Value": "100% Synthetic Demo Data (Public Portfolio)"},
         {"Audit Parameter": "Total Supplier Quote PDFs Parsed", "Value": len(parsed_df)},
         {"Audit Parameter": "Control Gate Flagged (Human Review)", "Value": flagged_cnt},
         {"Audit Parameter": "Approved for SAP / CRM Sync", "Value": approved_cnt},
-        {"Audit Parameter": "Governance Rule", "Value": "Cost Variance >= +8.0% or Projected Margin < 24.0% blocks auto-sync"},
+        {
+            "Audit Parameter": "Governance Rule",
+            "Value": "Cost Variance >= +8.0% or Projected Margin < 24.0% blocks auto-sync",
+        },
     ])
     _write_df(ws_log, audit_df)
 
