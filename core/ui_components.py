@@ -267,12 +267,12 @@ def build_pipeline_status_badge_html(df: pd.DataFrame) -> str:
     win_rate = round(won_tot / decided_tot * 100.0)
     center_col = "#059669" if win_rate >= 45 else ("#0891B2" if win_rate >= 36 else "#E11D48")
 
-    # 4 primary layered rows behind the donut
+    # 4 primary layered rows behind the donut (Won leads cleanly in emerald!)
     rows_spec = [
-        ("Won (Repeat)", won_rep, "#06B6D4", "rgba(6, 182, 212, 0.55)"),
-        ("Won (ETO)", won_eto, "#10B981", "#10B981"),
-        ("Open & In Review", quoted + in_rev, "#F59E0B", "rgba(245, 158, 11, 0.62)"),
-        ("Lost (Price & Lead)", lost_pr + lost_lt, "#EF4444", "rgba(239, 68, 68, 0.58)"),
+        ("Won (Repeat + ETO)", won_tot, "#10B981", "#10B981"),
+        ("Open & In Review", quoted + in_rev, "#06B6D4", "rgba(6, 182, 212, 0.58)"),
+        ("Lost — Price", lost_pr, "#F43F5E", "rgba(244, 63, 94, 0.55)"),
+        ("Lost — Lead Time", lost_lt, "#F59E0B", "rgba(245, 158, 11, 0.55)"),
     ]
     lead_row_name, lead_row_cnt, _, _ = max(rows_spec, key=lambda x: x[1])
     lead_row_pct = round(lead_row_cnt / max(1, tot) * 100.0, 1)
@@ -526,7 +526,7 @@ def build_pipeline_status_badge_html(df: pd.DataFrame) -> str:
         <div class="c-pct">{win_rate}%</div>
         <div class="c-frac">{won_tot} / {decided_tot} Won</div>
         <div class="c-scope">Decided Win Rate</div>
-        <div class="c-lead-pill">★ {lead_row_name} ({lead_row_pct}%)</div>
+        <div class="c-lead-pill">★ {lead_row_name.split(' (')[0]} ({lead_row_pct}%)</div>
       </div>
     </div>
   </div>
