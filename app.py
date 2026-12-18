@@ -23,6 +23,7 @@ from core.ui_components import (
     build_command_header_html,
     build_pipeline_status_badge_html,
     style_adoption_heatmap,
+    style_ai_backlog_heatmap,
     style_exception_heatmap,
     style_pricing_heatmap,
 )
@@ -1244,21 +1245,21 @@ with tab_gov:
         },
     ])
 
-    g1, g2 = st.columns([5.6, 6.4], gap="medium")
-    with g1:
-        with st.container(border=True):
-            st.markdown("**📊 AI Use-Case Prioritization Matrix (Value vs. Effort)**")
-            st.caption("Bubble size = Data Readiness (1–10) · Color = Governance Risk (Green = Low, Amber = Med, Red = High)")
-            st.plotly_chart(build_ai_priority_matrix(use_cases), use_container_width=True)
-    with g2:
-        with st.container(border=True):
-            st.markdown("**🗂️ Controlled AI Backlog & Governance Gates**")
-            st.dataframe(
-                use_cases[["Use_Case", "Target_Phase", "Value_Score", "Effort_Score", "Data_Readiness", "Risk_Level", "Control_Gate"]],
-                use_container_width=True,
-                hide_index=True,
-                height=395,
-            )
+    with st.container(border=True):
+        st.markdown("**📊 AI Use-Case Prioritization Matrix (Value vs. Effort)**")
+        st.caption("Bubble size = Data Readiness (1–10) · Color = Governance Risk (Green = Low, Amber = Medium, Red = High)")
+        st.plotly_chart(build_ai_priority_matrix(use_cases, height=405), use_container_width=True)
+
+    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+
+    with st.container(border=True):
+        st.markdown("**🗂️ Controlled AI Backlog & Governance Gates**")
+        st.dataframe(
+            style_ai_backlog_heatmap(use_cases),
+            use_container_width=True,
+            hide_index=True,
+            height=222,
+        )
 
     st.markdown("<div style='height:10px;'></div>", unsafe_allow_html=True)
 
