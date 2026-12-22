@@ -145,64 +145,68 @@ st.markdown(
         font-weight: 700 !important;
     }
 
-    /* Modern Segmented Pill Tabs */
+    /* Modern Luminous Segmented Pill Tabs */
     .stTabs [data-baseweb="tab-list"] {
-        gap: 6px;
-        background: #FFFFFF;
-        padding: 6px;
-        border-radius: 14px;
-        border: 1px solid #E2E8F0;
-        box-shadow: 0 2px 10px -6px rgba(15, 23, 42, 0.08);
-        margin-bottom: 14px;
-        flex-wrap: wrap;
+        gap: 8px !important;
+        background: #FFFFFF !important;
+        padding: 7px 9px !important;
+        border-radius: 15px !important;
+        border: 1px solid #DCE5F2 !important;
+        box-shadow: 0 4px 14px -8px rgba(49, 76, 168, 0.14) !important;
+        margin-bottom: 14px !important;
+        flex-wrap: wrap !important;
     }
     .stTabs button[data-baseweb="tab"] {
-        height: 38px;
-        padding: 0 20px !important;
-        margin-right: 4px !important;
-        border-radius: 10px !important;
+        height: 40px !important;
+        padding: 0 22px !important;
+        border-radius: 11px !important;
         font-weight: 700 !important;
-        font-size: 12.8px !important;
+        font-size: 13px !important;
         color: #475569 !important;
         background: transparent !important;
-        border: none !important;
-        border-bottom: none !important;
+        border: 1px solid transparent !important;
         white-space: nowrap !important;
-        overflow: visible !important;
-        transition: all 0.18s ease;
+        transition: all 0.18s ease !important;
     }
+    .stTabs button[data-baseweb="tab"] p {
+        font-weight: 700 !important;
+        font-size: 13px !important;
+        margin: 0 !important;
+    }
+    .stTabs button[data-baseweb="tab"]:hover {
+        background: #EEF2FF !important;
+        color: #314CA8 !important;
+        border-color: #C7D2FE !important;
+    }
+    /* Primary Navigation Active Tab (Indigo -> Royal Blue -> Cerulean Glow) */
     .stTabs button[data-baseweb="tab"][aria-selected="true"] {
-        background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%) !important;
+        background: linear-gradient(125deg, #4B2A9B 0%, #314CA8 52%, #0891B2 100%) !important;
         color: #FFFFFF !important;
-        border-radius: 10px !important;
-        border-bottom: none !important;
-        box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.38) !important;
+        border: 1px solid rgba(255, 255, 255, 0.25) !important;
+        border-radius: 11px !important;
+        box-shadow: 0 8px 18px -8px rgba(49, 76, 168, 0.58) !important;
     }
-    .stTabs [data-baseweb="tab-highlight"] {
+    .stTabs button[data-baseweb="tab"][aria-selected="true"] p {
+        color: #FFFFFF !important;
+    }
+    /* Inner Card Tabs (Principal Executive Dashboard -> Luminous Cobalt-Cyan Pill) */
+    [data-testid="stVerticalBlockBorderWrapper"] .stTabs [data-baseweb="tab-list"] {
+        background: linear-gradient(180deg, #F4F8FF 0%, #F8FAFC 100%) !important;
+        border: 1px solid #DBEAFE !important;
+        box-shadow: none !important;
+        padding: 6px 8px !important;
+        margin-bottom: 12px !important;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] .stTabs button[data-baseweb="tab"][aria-selected="true"] {
+        background: linear-gradient(135deg, #2563EB 0%, #0891B2 100%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55) !important;
+    }
+    .stTabs [data-baseweb="tab-highlight"],
+    .stTabs [data-baseweb="tab-border"] {
         display: none !important;
         height: 0 !important;
         background: transparent !important;
-    }
-    [data-testid="stVerticalBlockBorderWrapper"] .stTabs [data-baseweb="tab-list"] {
-        background: #F8FAFC !important;
-        border: 1px solid #E2E8F0 !important;
-        box-shadow: none !important;
-        margin-bottom: 10px !important;
-    }
-    .stTabs [data-baseweb="tab"]:hover {
-        background: #F1F5F9 !important;
-        color: #0F172A !important;
-    }
-    .stTabs [aria-selected="true"] {
-        background: #0F172A !important;
-        color: #FFFFFF !important;
-        box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
-    }
-    .stTabs [data-baseweb="tab-highlight"] {
-        display: none !important;
-    }
-    .stTabs [data-baseweb="tab-border"] {
-        display: none !important;
     }
 
     /* Crisp Bordered Containers */
