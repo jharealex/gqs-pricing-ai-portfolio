@@ -145,70 +145,6 @@ st.markdown(
         font-weight: 700 !important;
     }
 
-    /* Modern Luminous Segmented Pill Tabs */
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 8px !important;
-        background: #FFFFFF !important;
-        padding: 7px 9px !important;
-        border-radius: 15px !important;
-        border: 1px solid #DCE5F2 !important;
-        box-shadow: 0 4px 14px -8px rgba(49, 76, 168, 0.14) !important;
-        margin-bottom: 14px !important;
-        flex-wrap: wrap !important;
-    }
-    .stTabs button[data-baseweb="tab"] {
-        height: 40px !important;
-        padding: 0 22px !important;
-        border-radius: 11px !important;
-        font-weight: 700 !important;
-        font-size: 13px !important;
-        color: #475569 !important;
-        background: transparent !important;
-        border: 1px solid transparent !important;
-        white-space: nowrap !important;
-        transition: all 0.18s ease !important;
-    }
-    .stTabs button[data-baseweb="tab"] p {
-        font-weight: 700 !important;
-        font-size: 13px !important;
-        margin: 0 !important;
-    }
-    .stTabs button[data-baseweb="tab"]:hover {
-        background: #EEF2FF !important;
-        color: #314CA8 !important;
-        border-color: #C7D2FE !important;
-    }
-    /* Primary Navigation Active Tab (Indigo -> Royal Blue -> Cerulean Glow) */
-    .stTabs button[data-baseweb="tab"][aria-selected="true"] {
-        background: linear-gradient(125deg, #4B2A9B 0%, #314CA8 52%, #0891B2 100%) !important;
-        color: #FFFFFF !important;
-        border: 1px solid rgba(255, 255, 255, 0.25) !important;
-        border-radius: 11px !important;
-        box-shadow: 0 8px 18px -8px rgba(49, 76, 168, 0.58) !important;
-    }
-    .stTabs button[data-baseweb="tab"][aria-selected="true"] p {
-        color: #FFFFFF !important;
-    }
-    /* Inner Card Tabs (Principal Executive Dashboard -> Luminous Cobalt-Cyan Pill) */
-    [data-testid="stVerticalBlockBorderWrapper"] .stTabs [data-baseweb="tab-list"] {
-        background: linear-gradient(180deg, #F4F8FF 0%, #F8FAFC 100%) !important;
-        border: 1px solid #DBEAFE !important;
-        box-shadow: none !important;
-        padding: 6px 8px !important;
-        margin-bottom: 12px !important;
-    }
-    [data-testid="stVerticalBlockBorderWrapper"] .stTabs button[data-baseweb="tab"][aria-selected="true"] {
-        background: linear-gradient(135deg, #2563EB 0%, #0891B2 100%) !important;
-        color: #FFFFFF !important;
-        box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55) !important;
-    }
-    .stTabs [data-baseweb="tab-highlight"],
-    .stTabs [data-baseweb="tab-border"] {
-        display: none !important;
-        height: 0 !important;
-        background: transparent !important;
-    }
-
     /* Crisp Bordered Containers */
     [data-testid="stVerticalBlockBorderWrapper"] {
         background: #FFFFFF;
@@ -786,68 +722,74 @@ with reset_col:
 
 st.markdown(
     """
-    <style>
-    div[data-baseweb="tab-list"] {
-        gap: 8px !important;
-        background: #FFFFFF !important;
-        padding: 6px 8px !important;
-        border-radius: 14px !important;
-        border: 1px solid #DCE5F2 !important;
-        box-shadow: 0 4px 14px -8px rgba(49, 76, 168, 0.14) !important;
-        margin-bottom: 14px !important;
-        flex-wrap: wrap !important;
-    }
-    [data-baseweb="tab"] {
-        height: 40px !important;
-        padding: 0 22px !important;
-        border-radius: 10px !important;
-        font-weight: 700 !important;
-        font-size: 13px !important;
-        color: #475569 !important;
-        background: transparent !important;
-        border: 1px solid transparent !important;
-        white-space: nowrap !important;
-        transition: all 0.18s ease !important;
-    }
-    [data-baseweb="tab"] p {
-        font-weight: 700 !important;
-        font-size: 13px !important;
-        margin: 0 !important;
-    }
-    [data-baseweb="tab"]:hover {
-        background: #EEF2FF !important;
-        color: #314CA8 !important;
-        border-color: #C7D2FE !important;
-    }
-    [data-baseweb="tab"][aria-selected="true"] {
-        background: linear-gradient(125deg, #4B2A9B 0%, #314CA8 52%, #0891B2 100%) !important;
-        color: #FFFFFF !important;
-        border: 1px solid rgba(255, 255, 255, 0.25) !important;
-        border-radius: 10px !important;
-        box-shadow: 0 8px 18px -8px rgba(49, 76, 168, 0.58) !important;
-    }
-    [data-baseweb="tab"][aria-selected="true"] p {
-        color: #FFFFFF !important;
-    }
-    [data-testid="stVerticalBlockBorderWrapper"] div[data-baseweb="tab-list"] {
-        background: linear-gradient(180deg, #F4F8FF 0%, #F8FAFC 100%) !important;
-        border: 1px solid #DBEAFE !important;
-        box-shadow: none !important;
-        margin-bottom: 12px !important;
-    }
-    [data-testid="stVerticalBlockBorderWrapper"] [data-baseweb="tab"][aria-selected="true"] {
-        background: linear-gradient(135deg, #2563EB 0%, #0891B2 100%) !important;
-        color: #FFFFFF !important;
-        box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55) !important;
-    }
-    [data-baseweb="tab-highlight"],
-    [data-baseweb="tab-border"] {
-        display: none !important;
-        height: 0 !important;
-        background: transparent !important;
-    }
-    </style>
-    """,
+<style>
+.stTabs [role="tablist"] {
+    gap: 8px !important;
+    background: #FFFFFF !important;
+    padding: 6px 8px !important;
+    border-radius: 14px !important;
+    border: 1px solid #DCE5F2 !important;
+    box-shadow: 0 4px 14px -8px rgba(49, 76, 168, 0.14) !important;
+    margin-bottom: 14px !important;
+    flex-wrap: wrap !important;
+}
+.stTabs [role="tab"] {
+    height: 40px !important;
+    padding: 0 22px !important;
+    border-radius: 10px !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    color: #475569 !important;
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    white-space: nowrap !important;
+    transition: all 0.18s ease !important;
+}
+.stTabs [role="tab"] p {
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    margin: 0 !important;
+}
+.stTabs [role="tab"]:hover {
+    background: #EEF2FF !important;
+    color: #314CA8 !important;
+    border-color: #C7D2FE !important;
+}
+.stTabs [role="tab"][aria-selected="true"],
+.stTabs [aria-selected="true"] {
+    background: linear-gradient(125deg, #4B2A9B 0%, #314CA8 52%, #0891B2 100%) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    border-radius: 10px !important;
+    padding: 0 22px !important;
+    box-shadow: 0 8px 18px -8px rgba(49, 76, 168, 0.58) !important;
+}
+.stTabs [role="tab"][aria-selected="true"] p,
+.stTabs [aria-selected="true"] p {
+    color: #FFFFFF !important;
+}
+[data-testid="stVerticalBlockBorderWrapper"] .stTabs [role="tablist"] {
+    background: linear-gradient(180deg, #F4F8FF 0%, #F8FAFC 100%) !important;
+    border: 1px solid #DBEAFE !important;
+    box-shadow: none !important;
+    margin-bottom: 12px !important;
+}
+[data-testid="stVerticalBlockBorderWrapper"] .stTabs [role="tab"][aria-selected="true"],
+[data-testid="stVerticalBlockBorderWrapper"] .stTabs [aria-selected="true"] {
+    background: linear-gradient(135deg, #2563EB 0%, #0891B2 100%) !important;
+    color: #FFFFFF !important;
+    border-radius: 10px !important;
+    padding: 0 22px !important;
+    box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55) !important;
+}
+.stTabs [data-baseweb="tab-highlight"],
+.stTabs [data-baseweb="tab-border"] {
+    display: none !important;
+    height: 0 !important;
+    background: transparent !important;
+}
+</style>
+""",
     unsafe_allow_html=True,
 )
 
@@ -1175,7 +1117,7 @@ with tab_tower:
             ("Lost - Price", "🔴 Lost — Price", int((badge_df["Status"] == "Lost - Price").sum())),
             ("Lost - Lead Time", "🟠 Lost — Lead", int((badge_df["Status"] == "Lost - Lead Time").sum())),
         ]
-        bp_cols = st.columns(6, gap="small")
+        bp_cols = st.columns(5, gap="small")
         for bcol, (b_key, b_lbl, b_n) in zip(bp_cols, _b_counts):
             is_act = (xflt_bucket == b_key)
             bcol.button(
