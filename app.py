@@ -784,6 +784,73 @@ with reset_col:
         help="Reset all Global Hubs, Regions, Equipment Lines, Quarters & What-If sliders to default.",
     )
 
+st.markdown(
+    """
+    <style>
+    div[data-baseweb="tab-list"] {
+        gap: 8px !important;
+        background: #FFFFFF !important;
+        padding: 6px 8px !important;
+        border-radius: 14px !important;
+        border: 1px solid #DCE5F2 !important;
+        box-shadow: 0 4px 14px -8px rgba(49, 76, 168, 0.14) !important;
+        margin-bottom: 14px !important;
+        flex-wrap: wrap !important;
+    }
+    [data-baseweb="tab"] {
+        height: 40px !important;
+        padding: 0 22px !important;
+        border-radius: 10px !important;
+        font-weight: 700 !important;
+        font-size: 13px !important;
+        color: #475569 !important;
+        background: transparent !important;
+        border: 1px solid transparent !important;
+        white-space: nowrap !important;
+        transition: all 0.18s ease !important;
+    }
+    [data-baseweb="tab"] p {
+        font-weight: 700 !important;
+        font-size: 13px !important;
+        margin: 0 !important;
+    }
+    [data-baseweb="tab"]:hover {
+        background: #EEF2FF !important;
+        color: #314CA8 !important;
+        border-color: #C7D2FE !important;
+    }
+    [data-baseweb="tab"][aria-selected="true"] {
+        background: linear-gradient(125deg, #4B2A9B 0%, #314CA8 52%, #0891B2 100%) !important;
+        color: #FFFFFF !important;
+        border: 1px solid rgba(255, 255, 255, 0.25) !important;
+        border-radius: 10px !important;
+        box-shadow: 0 8px 18px -8px rgba(49, 76, 168, 0.58) !important;
+    }
+    [data-baseweb="tab"][aria-selected="true"] p {
+        color: #FFFFFF !important;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] div[data-baseweb="tab-list"] {
+        background: linear-gradient(180deg, #F4F8FF 0%, #F8FAFC 100%) !important;
+        border: 1px solid #DBEAFE !important;
+        box-shadow: none !important;
+        margin-bottom: 12px !important;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"] [data-baseweb="tab"][aria-selected="true"] {
+        background: linear-gradient(135deg, #2563EB 0%, #0891B2 100%) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.55) !important;
+    }
+    [data-baseweb="tab-highlight"],
+    [data-baseweb="tab-border"] {
+        display: none !important;
+        height: 0 !important;
+        background: transparent !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 tab_overview, tab_tower, tab_rfq, tab_agent, tab_gov = st.tabs([
     "🏠 Overview & Architecture",
     "📊 Pricing, Margin & Win/Loss Tower",
