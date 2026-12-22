@@ -156,17 +156,32 @@ st.markdown(
         margin-bottom: 14px;
         flex-wrap: wrap;
     }
-    .stTabs [data-baseweb="tab"] {
+    .stTabs button[data-baseweb="tab"] {
         height: 38px;
-        padding: 0 16px !important;
+        padding: 0 20px !important;
+        margin-right: 4px !important;
         border-radius: 10px !important;
         font-weight: 700 !important;
         font-size: 12.8px !important;
         color: #475569 !important;
         background: transparent !important;
         border: none !important;
+        border-bottom: none !important;
         white-space: nowrap !important;
+        overflow: visible !important;
         transition: all 0.18s ease;
+    }
+    .stTabs button[data-baseweb="tab"][aria-selected="true"] {
+        background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%) !important;
+        color: #FFFFFF !important;
+        border-radius: 10px !important;
+        border-bottom: none !important;
+        box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.38) !important;
+    }
+    .stTabs [data-baseweb="tab-highlight"] {
+        display: none !important;
+        height: 0 !important;
+        background: transparent !important;
     }
     [data-testid="stVerticalBlockBorderWrapper"] .stTabs [data-baseweb="tab-list"] {
         background: #F8FAFC !important;
@@ -1019,7 +1034,7 @@ with tab_tower:
         st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
         with st.container(border=True):
             v_t1, v_t2, v_t3, v_t4, v_t5 = st.tabs([
-                "📈 Margin & Outcome Cockpit",
+                "📊 Executive Dashboard",
                 "🏆 Win/Loss Trend",
                 "⏱️ AI Turnaround Runway",
                 "🔥 Supplier Cost Pareto",
@@ -1164,6 +1179,119 @@ with tab_tower:
                     hide_index=True,
                     height=320,
                 )
+
+        # 4. Dynamic Luminous "Recommended Action" Card Based on Live Filtered Analysis
+        st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+
+        eq_diag = fdf.groupby("Equipment_Line", as_index=False)["Gross_Margin_Pct"].mean().sort_values("Gross_Margin_Pct")
+        worst_eq = str(eq_diag.iloc[0]["Equipment_Line"]) if not eq_diag.empty else "Grinding Spares"
+        worst_m = float(eq_diag.iloc[0]["Gross_Margin_Pct"]) if not eq_diag.empty else avg_margin
+
+        tmp_ov = fdf.copy()
+        tmp_ov["_ov"] = np.maximum(0.0, (tmp_ov["Supplier_Unit_Cost_EUR"] - tmp_ov["SAP_Ref_Unit_Cost_EUR"]) * tmp_ov["Qty"]) / 1e3
+        sup_diag = tmp_ov.groupby("Supplier")["_ov"].sum().sort_values(ascending=False)
+        top_sup = str(sup_diag.index[0]) if not sup_diag.empty else "Key Foundry Vendor"
+        top_sup_k = float(sup_diag.iloc[0]) if not sup_diag.empty else 0.0
+
+        margin_gap_pts = max(0.0, float(target_margin_floor) - avg_margin)
+        est_recovery_eur = round(
+            max(25000.0, (top_sup_k * 1000.0 * 0.55) + (margin_gap_pts / 100.0) * float(fdf["Total_Quote_EUR"].sum()) * 0.45),
+            -3,
+        )
+        proj_margin_after = round(min(36.0, max(avg_margin + 1.4, float(target_margin_floor) + 0.5)), 1)
+
+        if avg_margin < target_margin_floor:
+            rec_headline = f"Reprice {worst_eq} ({worst_m:.1f}% margin) & audit {top_sup} (€{top_sup_k:,.0f}k SAP overrun)"
+            rec_sub = (
+                f"Closes the {margin_gap_pts:.1f}-pt margin gap → projected {proj_margin_after:.1f}% portfolio margin "
+                f"and +€{est_recovery_eur:,.0f} gross profit uplift across active scope."
+            )
+        elif sla_pct < 85.0:
+            rec_headline = f"Deploy AI PDF Quote Triage on {worst_eq} to accelerate On-Time SLA above 90%"
+            rec_sub = (
+                f"Cuts average turnaround from {avg_tat:.1f}d → {ai_tat:.1f}d (−{ai_tat_reduction}%) "
+                f"while protecting {avg_margin:.1f}% gross margin across active hubs."
+            )
+        else:
+            rec_headline = f"Scale repeat-equipment frame pricing on {worst_eq} & lock 2026 rates with {top_sup}"
+            rec_sub = (
+                f"Preserves {avg_margin:.1f}% margin above your {target_margin_floor}% target "
+                f"and unlocks +€{est_recovery_eur:,.0f} incremental commercial value."
+            )
+
+        if "exec_action_applied" not in st.session_state:
+            st.session_state["exec_action_applied"] = False
+
+        act_l, act_r = st.columns([3.3, 1.35], gap="medium")
+        with act_l:
+            st.markdown(
+                f"""
+<div style="
+  background: radial-gradient(circle at 14% 12%, rgba(125, 211, 252, 0.52) 0%, transparent 46%),
+              radial-gradient(circle at 90% 85%, rgba(99, 102, 241, 0.45) 0%, transparent 45%),
+              linear-gradient(128deg, #38BDF8 0%, #2563EB 54%, #1D4ED8 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 20px;
+  padding: 20px 24px;
+  color: #FFFFFF;
+  box-shadow: 0 18px 36px -14px rgba(37, 99, 235, 0.50), inset 0 1px 1px rgba(255, 255, 255, 0.55);
+">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.24);">
+<div style="display:flex;align-items:center;gap:10px;">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="#FFFFFF"/>
+<path d="M18.5 5.5L13 11"/><path d="M16 4h3.5v3.5"/>
+</svg>
+<span style="font-size:16px;font-weight:800;letter-spacing:-0.2px;">Recommended Action</span>
+</div>
+<span style="font-size:10px;font-weight:800;letter-spacing:0.7px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.34);padding:3.5px 11px;border-radius:999px;">LIVE ANALYSIS · {tot_q:,} RFQS</span>
+</div>
+<div style="font-size:18.5px;font-weight:800;line-height:1.3;margin-top:14px;letter-spacing:-0.3px;">{rec_headline}</div>
+<div style="font-size:13px;color:rgba(241,245,249,0.92);margin-top:7px;line-height:1.45;">{rec_sub}</div>
+</div>
+""",
+                unsafe_allow_html=True,
+            )
+
+        with act_r:
+            st.markdown(
+                f"""
+<div style="background:#FFFFFF;border:1px solid #DBEAFE;border-top:3.5px solid #2563EB;border-radius:18px;padding:15px 16px 10px 16px;box-shadow:0 10px 24px -14px rgba(37,99,235,0.22);margin-bottom:8px;">
+<div style="font-size:10px;font-weight:800;letter-spacing:0.7px;color:#2563EB;text-transform:uppercase;">PROJECTED COMMERCIAL UPLIFT</div>
+<div style="font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;color:#0F172A;margin:4px 0 2px 0;">+€{est_recovery_eur:,.0f}</div>
+<div style="font-size:11.5px;color:#475569;">Margin: <b>{avg_margin:.1f}% → {proj_margin_after:.1f}%</b> · Human Gate Active</div>
+</div>
+""",
+                unsafe_allow_html=True,
+            )
+            exec_btn_lbl = "✅ Executed & Staged (Reset)" if st.session_state["exec_action_applied"] else "Apply & Execute  →"
+            if st.button(exec_btn_lbl, key="btn_apply_execute", type="primary", use_container_width=True):
+                st.session_state["exec_action_applied"] = not st.session_state["exec_action_applied"]
+                st.rerun()
+
+        if st.session_state["exec_action_applied"]:
+            action_plan_txt = (
+                f"GQS EXECUTIVE ACTION PLAN — STAGED FOR HUMAN APPROVAL\n"
+                f"Generated : {dt.date.today().strftime('%Y-%m-%d')}\n"
+                f"Scope     : {filter_label}\n"
+                f"------------------------------------------------------------\n"
+                f"RECOMMENDED ACTION:\n{rec_headline}\n\n"
+                f"BUSINESS IMPACT:\n{rec_sub}\n\n"
+                f"NEXT STEPS (GOVERNED WORKFLOW):\n"
+                f"1. Route {worst_eq} quotes below {target_margin_floor}% margin to GQS Pricing Specialist.\n"
+                f"2. Trigger Sourcing cost-variance audit with {top_sup} (€{top_sup_k:,.0f}k SAP overrun).\n"
+                f"3. Sync approved repriced offers to SAP/Salesforce after Proposal Manager sign-off.\n"
+            )
+            st.success(
+                f"🚀 **Action Staged for GQS Approval:** `{rec_headline}` — Projected Margin **{avg_margin:.1f}% → {proj_margin_after:.1f}%** "
+                f"(+€{est_recovery_eur:,.0f}). Zero autonomous ERP writes until specialist sign-off."
+            )
+            st.download_button(
+                label="📥 Download Staged Executive Action Plan (.txt)",
+                data=action_plan_txt.encode("utf-8"),
+                file_name=f"GQS_Executive_Action_Plan_{dt.date.today().strftime('%Y%m%d')}.txt",
+                mime="text/plain",
+            )
 
 # ==============================================================================
 # TAB 3: AUTOMATED RFQ PDF PARSER & HUMAN-IN-THE-LOOP CONTROL GATE
