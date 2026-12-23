@@ -1,6 +1,5 @@
 """
 Alexander Cardenas — Commercial Supply Chain, Data & AI Enablement Portfolio.
-
 100% Synthetic Commercial Demo built with Python, Streamlit, Plotly, pdfplumber,
 openpyxl, ReportLab, and python-pptx to demonstrate:
   - End-to-End GQS Architecture & Global Hub Data Foundation (Espoo, York, Sorocaba, Vadodara)
@@ -1117,18 +1116,44 @@ with tab_tower:
             ("Lost - Price", "🔴 Lost — Price", int((badge_df["Status"] == "Lost - Price").sum())),
             ("Lost - Lead Time", "🟠 Lost — Lead", int((badge_df["Status"] == "Lost - Lead Time").sum())),
         ]
-        bp_cols = st.columns(5, gap="small")
-        for bcol, (b_key, b_lbl, b_n) in zip(bp_cols, _b_counts):
-            is_act = (xflt_bucket == b_key)
-            bcol.button(
-                f"{'✓ ' if is_act else ''}{b_lbl} ({b_n})",
-                key=f"bpill_{b_key}",
-                on_click=_toggle_bucket,
-                args=(b_key,),
-                type="primary" if is_act else "secondary",
-                use_container_width=True,
-                help=f"Cross-filter entire dashboard to {b_key} (click again to clear)",
+        _pill_btn_themes = {
+            "Won": ("#059669", "#10B981", "rgba(5, 150, 105, 0.45)"),
+            "Quoted - Open": ("#0E7490", "#06B6D4", "rgba(8, 145, 178, 0.45)"),
+            "In Review": ("#B45309", "#F59E0B", "rgba(217, 119, 6, 0.45)"),
+            "Lost - Price": ("#BE123C", "#F43F5E", "rgba(225, 29, 72, 0.45)"),
+            "Lost - Lead Time": ("#C2410C", "#F97316", "rgba(234, 88, 12, 0.45)"),
+        }
+        _pb1, _pb2, _pb_sh = _pill_btn_themes.get(
+            xflt_bucket, ("#314CA8", "#0891B2", "rgba(49, 76, 168, 0.42)")
+        )
+        with st.container():
+            st.markdown(
+                f"""
+<style>
+[data-testid="stVerticalBlock"]:has(> :is([data-testid="element-container"], [data-testid="stElementContainer"]) .gqs-pill-scope) .stButton > button[kind="primary"],
+[data-testid="stVerticalBlock"]:has(> :is([data-testid="element-container"], [data-testid="stElementContainer"]) .gqs-pill-scope) button[data-testid="stBaseButton-primary"] {{
+    background: linear-gradient(135deg, {_pb1} 0%, {_pb2} 100%) !important;
+    border: 1px solid {_pb1} !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 14px -6px {_pb_sh} !important;
+}}
+</style>
+<div class="gqs-pill-scope" style="display:none;"></div>
+""",
+                unsafe_allow_html=True,
             )
+            bp_cols = st.columns(5, gap="small")
+            for bcol, (b_key, b_lbl, b_n) in zip(bp_cols, _b_counts):
+                is_act = (xflt_bucket == b_key)
+                bcol.button(
+                    f"{'✓ ' if is_act else ''}{b_lbl} ({b_n})",
+                    key=f"bpill_{b_key}",
+                    on_click=_toggle_bucket,
+                    args=(b_key,),
+                    type="primary" if is_act else "secondary",
+                    use_container_width=True,
+                    help=f"Cross-filter entire dashboard to {b_key} (click again to clear)",
+                )
         # Clean Tabbed Executive Heatmap Tables (Zero Clutter!)
         st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
         with st.container(border=True):
