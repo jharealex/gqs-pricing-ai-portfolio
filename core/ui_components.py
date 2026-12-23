@@ -283,9 +283,9 @@ def build_pipeline_status_badge_html(
     status_meta = {
         "Won": (won_tot, "#059669", "#ECFDF5", "#6EE7B7", "#047857"),
         "Quoted - Open": (quoted, "#0891B2", "#ECFEFF", "#A5F3FC", "#0E7490"),
-        "In Review": (in_rev, "#CA8A04", "#FEFCE8", "#FDE047", "#854D0E"),
+        "In Review": (in_rev, "#D97706", "#FFFBEB", "#FCD34D", "#B45309"),
         "Lost - Price": (lost_pr, "#E11D48", "#FFF1F2", "#FECDD3", "#BE123C"),
-        "Lost - Lead Time": (lost_lt, "#D97706", "#FFFBEB", "#FDE68A", "#B45309"),
+        "Lost - Lead Time": (lost_lt, "#EA580C", "#FFF7ED", "#FDBA74", "#C2410C"),
     }
     if active_bucket in status_meta:
         sel_cnt, center_col, pill_bg, pill_bd, pill_fg = status_meta[active_bucket]
@@ -304,9 +304,9 @@ def build_pipeline_status_badge_html(
     card_themes = {
         "Won": ("#ECFDF7", "#F7FEFB", "#A7F3D0", "#10B981", "rgba(16, 185, 129, 0.25)", "rgba(16, 185, 129, 0.09)"),
         "Quoted - Open": ("#ECFEFF", "#F5FEFF", "#A5F3FC", "#0891B2", "rgba(8, 145, 178, 0.25)", "rgba(8, 145, 178, 0.09)"),
-        "In Review": ("#FEFCE8", "#FEFDF4", "#FDE047", "#CA8A04", "rgba(202, 138, 4, 0.22)", "rgba(202, 138, 4, 0.09)"),
-        "Lost - Price": ("#FFF1F2", "#FFF8F9", "#FECDD3", "#E11D48", "rgba(225, 29, 72, 0.22)", "rgba(225, 29, 72, 0.08)"),
-        "Lost - Lead Time": ("#FFFBEB", "#FFFDF5", "#FDE68A", "#D97706", "rgba(217, 119, 6, 0.22)", "rgba(217, 119, 6, 0.09)"),
+        "In Review": ("#FEF3C7", "#FFFBEB", "#FCD34D", "#D97706", "rgba(217, 119, 6, 0.28)", "rgba(245, 158, 11, 0.12)"),
+        "Lost - Price": ("#FFF1F2", "#FFF8F9", "#FECDD3", "#E11D48", "rgba(225, 29, 72, 0.24)", "rgba(225, 29, 72, 0.09)"),
+        "Lost - Lead Time": ("#FFEDD5", "#FFF7ED", "#FDBA74", "#EA580C", "rgba(234, 88, 12, 0.24)", "rgba(234, 88, 12, 0.10)"),
     }
     c_bg1, c_bg2, c_bd, c_top, c_sh, row_tint = card_themes.get(active_bucket, card_themes["Won"])
 
@@ -320,11 +320,13 @@ def build_pipeline_status_badge_html(
     }
     active_group = bucket_to_group.get(active_bucket, "")
 
+    open_dot_col = "#D97706" if active_bucket == "In Review" else "#06B6D4"
+    open_seg_col = "rgba(217, 119, 6, 0.78)" if active_bucket == "In Review" else "rgba(6, 182, 212, 0.62)"
     rows_spec = [
         ("Won", won_tot, "#10B981", "#10B981"),
-        ("Open & In Review", quoted + in_rev, "#06B6D4", "rgba(6, 182, 212, 0.62)"),
+        ("Open & In Review", quoted + in_rev, open_dot_col, open_seg_col),
         ("Lost — Price", lost_pr, "#F43F5E", "rgba(244, 63, 94, 0.60)"),
-        ("Lost — Lead Time", lost_lt, "#F59E0B", "rgba(245, 158, 11, 0.60)"),
+        ("Lost — Lead Time", lost_lt, "#EA580C", "rgba(234, 88, 12, 0.62)"),
     ]
     lead_row_name, lead_row_cnt, _, _ = max(rows_spec, key=lambda x: x[1])
     lead_row_pct = round(lead_row_cnt / max(1, tot) * 100.0, 1)
@@ -390,12 +392,12 @@ def build_pipeline_status_badge_html(
     padding: 3px 2px 6px 2px;
   }}
   .badge-card {{
-    background: linear-gradient(180deg, #ECFDF7 0%, #F7FEFB 46%, #FFFFFF 100%);
-    border: 1.4px solid #A7F3D0;
-    border-top: 3.5px solid #10B981;
+    background: linear-gradient(180deg, {c_bg1} 0%, {c_bg2} 46%, #FFFFFF 100%);
+    border: 1.4px solid {c_bd};
+    border-top: 3.5px solid {c_top};
     border-radius: 18px;
     padding: 16px 20px 16px 20px;
-    box-shadow: 0 8px 24px -14px rgba(16, 185, 129, 0.25);
+    box-shadow: 0 8px 24px -14px {c_sh};
   }}
   .card-title {{ font-size: 16.5px; font-weight: 800; color: #0F172A; letter-spacing: -0.3px; }}
   .card-sub {{ font-size: 11.5px; color: #64748B; margin-top: 3px; margin-bottom: 14px; }}
