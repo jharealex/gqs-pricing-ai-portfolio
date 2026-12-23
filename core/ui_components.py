@@ -120,6 +120,15 @@ def build_command_header_html(
     flex-shrink: 0;
     filter: drop-shadow(0 0 10px {glow_rgba});
   }}
+  .gauge-svg {{
+    display: block;
+    animation: gaugeSpinCW 6s linear infinite;
+    will-change: transform;
+  }}
+  @keyframes gaugeSpinCW {{
+    from {{ transform: rotate(0deg); }}
+    to {{ transform: rotate(360deg); }}
+  }}
   .gauge-center {{
     position: absolute;
     inset: 0;
@@ -211,7 +220,7 @@ def build_command_header_html(
 <div class="cmd-hdr">
   <div class="left-grp">
     <div class="gauge-wrap">
-      <svg width="88" height="88" viewBox="0 0 92 92">
+      <svg class="gauge-svg" width="88" height="88" viewBox="0 0 92 92">
         <circle cx="46" cy="46" r="39" fill="#0B1324" stroke="rgba(255,255,255,0.14)" stroke-width="6.5"/>
         <circle cx="46" cy="46" r="39" fill="none" stroke="{arc_col}" stroke-width="6.5"
                 stroke-linecap="round" stroke-dasharray="{dash_val} {dash_gap}"
